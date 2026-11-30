@@ -65,9 +65,10 @@ export function computeBatch(b, counts, nowMs) {
 }
 
 /* 網站用的單一梯次格式（與原本 Apps Script 回傳的相同） */
-export function toPublicItem(b, v) {
+export function toPublicItem(b, v, courseFee) {
   const it = { id: b.id };
   ['name', 'shortLabel', 'period', 'dates', 'dateText', 'examDate', 'fee', 'regStart', 'regEnd'].forEach(k => { if (b[k] !== undefined && b[k] !== '') it[k] = b[k]; });
+  if (it.fee === undefined && courseFee) it.fee = courseFee;          // 梯次沒填費用 → 沿用「課程費用」
   if (typeof v.quota === 'number') it.quota = v.quota;
   if (v.hasTotal) { it.totalQuota = b.totalQuota; it.enrolled = v.enrolled; }
   if (typeof b.waitlistQuota === 'number') { it.waitlistQuota = b.waitlistQuota; it.waitlistCount = v.waitlistCount; }
@@ -81,7 +82,7 @@ export function publicPayload(config, countsDoc, nowMs) {
   const courses = {};
   (config.batches || []).forEach(b => {
     if (b.show === false || COURSE_KEYS.indexOf(b.course) < 0) return;
-    (courses[b.course] = courses[b.course] || []).push(toPublicItem(b, computeBatch(b, counts, nowMs)));
+    (courses[b.course] = courses[b.course] || []).push(toPublicItem(b, computeBatch(b, counts, nowMs), (config.fees || {})[b.course]));
   });
   const forms = {};
   FORM_CODES.forEach(code => { const f = (config.forms || {})[code]; if (f) forms[code] = { open: f.open !== false, title: f.title || '', message: f.message || '', linkText: f.linkText || '', linkUrl: f.linkUrl || '' }; });
@@ -107,7 +108,7 @@ export function adminView(config, countsDoc, nowMs) {
     return {
       row: `${b.course}|${b.id}`, course: b.course, id: b.id, valid: true,
       name: s(b.name), shortLabel: s(b.shortLabel), period: s(b.period), dates: s(b.dates), dateText: s(b.dateText), examDate: s(b.examDate),
-      fee: s(b.fee), regStart: s(b.regStart), regEnd: s(b.regEnd),
+      fee: s(b.fee), feeEffective: s(b.fee) || s((config.fees || {})[b.course]), regStart: s(b.regStart), regEnd: s(b.regEnd),
       totalQuota: typeof b.totalQuota === 'number' ? b.totalQuota : '', quota: typeof v.quota === 'number' ? v.quota : '',
       autoQuota: v.hasTotal, enrolled: v.enrolled,
       waitlistQuota: typeof b.waitlistQuota === 'number' ? b.waitlistQuota : '', waitlistCount: v.waitlistCount,
@@ -121,7 +122,7 @@ export function adminView(config, countsDoc, nowMs) {
     return { code, name: FORM_NAMES[code], open: f.open !== false, title: f.title || '', message: f.message || '', linkText: f.linkText || '', linkUrl: f.linkUrl || '' };
   });
   return {
-    ok: true, courseLabels: COURSE_LABELS, pages: adminPages(config), batches, years, forms, news: (config.news || []).map(n => ({ ...n, show: n.show !== false })),
+    ok: true, courseLabels: COURSE_LABELS, pages: adminPages(config), fees: { ...(config.fees || {}) }, batches, years, forms, news: (config.news || []).map(n => ({ ...n, show: n.show !== false })),
     initialized: (config.batches || []).length > 0,
     codeCounts: counts,   // 試算表裡每個梯次代碼目前的報名人數（含已不在設定中的舊代碼）
     sheetUrl: (countsDoc && countsDoc.spreadsheetUrl) || '', sheetGids: (countsDoc && countsDoc.sheets) || {},
@@ -176,6 +177,16 @@ export function normalizeYears(list, current) {
     years[it.course] = y;
   });
   return years;
+}
+
+export function normalizeFees(map, current) {
+  const fees = { ...(current || {}) };
+  COURSE_KEYS.forEach(k => {
+    if (!map || map[k] === undefined) return;
+    const v = String(map[k] == null ? '' : map[k]).trim().slice(0, 30);
+    if (!v) delete fees[k]; else fees[k] = v;
+  });
+  return fees;
 }
 
 export function normalizeForms(list, current) {

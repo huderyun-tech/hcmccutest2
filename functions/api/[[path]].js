@@ -86,7 +86,7 @@ async function handleSubmit(context) {
 
 /* ====================== 新版：設定存在 Cloudflare KV ====================== */
 
-import { publicPayload, adminView, normalizeBatchInput, normalizeYears, normalizeForms, normalizeNews, normalizePage, pageImageIds, PAGE_KEYS, configFromLegacy, emptyConfig, computeBatch } from '../_lib/core.js';
+import { publicPayload, adminView, normalizeBatchInput, normalizeYears, normalizeForms, normalizeNews, normalizeFees, normalizePage, pageImageIds, PAGE_KEYS, configFromLegacy, emptyConfig, computeBatch } from '../_lib/core.js';
 import { requireAdmin, verifySigned, hmacHex } from '../_lib/auth.js';
 
 const KV_CONFIG = 'config', KV_COUNTS = 'counts';
@@ -329,6 +329,11 @@ async function handleAdmin(context, path) {
       cfg.batches.splice(idx, 1);
     } else if (sub === 'years') {
       cfg.years = normalizeYears(input.years, cfg.years);
+    } else if (sub === 'fees') {                                 // 課程費用（每個課程一個金額，所有梯次沿用）
+      cfg.fees = normalizeFees(input.fees, cfg.fees);
+      (Array.isArray(input.clearBatchFees) ? input.clearBatchFees : []).forEach(course => {
+        (cfg.batches || []).forEach(b => { if (b.course === course) delete b.fee; });
+      });
     } else if (sub === 'forms') {
       cfg.forms = normalizeForms(input.forms, cfg.forms);
     } else if (sub === 'image-gc') {                           // 清除沒有被任何公告使用的圖片

@@ -360,7 +360,8 @@ header {
   .print-w-full { max-width: 100% !important; padding: 0 !important; }
 }
 
-@media (max-width: 900px) {
+/* 導覽列項目多，視窗在 1280px 以下（含瀏覽器放大時）就改成收合式，避免標誌文字與選單互相重疊 */
+@media (max-width: 1280px) {
   .nav-container { flex-direction: column; height: auto; padding: 10px; }
   .logo { margin-bottom: 5px; font-size: 16px; }
   .logo img { height: 32px; }
@@ -577,3 +578,8 @@ a[data-lightbox] { cursor: zoom-in; }
   font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(43, 108, 176, 0.3);
 }
 .modal-action-btn:hover { background: #1e4e8c; }
+
+/* 服務介紹的並排卡片：高度一致、按鈕靠下對齊 */
+.cardgrid > .infocard { display: flex; flex-direction: column; }
+.infocard-foot { margin-top: auto; padding-top: 4px; }
+.infocard.hl { background: #fff7f2 !important; border: 2px solid #f1c9b6; }

@@ -28,12 +28,12 @@ function pgBlockHtml(b, cardIndex) {
             const u = pgSafeUrl(b.buttonUrl), internal = u.charAt(0) === '/';
             const style = `background:${color}; color:white; padding:8px 18px; border-radius:20px; text-decoration:none; font-size:13px; font-weight:bold; display:inline-block; margin-top:15px; cursor:pointer;`;
             const form = b.formCode === 'service';
-            btn = (form ? `<p data-form-closed-only="service" style="display:none; line-height: 1.7; color: #d96b43; font-weight: bold; font-size: 14px; margin-top: 8px;">※ 請加入專屬 LINE 辦理，LINE 內會提供申請表單。</p>` : '') +
+            btn = '<div class="infocard-foot">' + (form ? `<p data-form-closed-only="service" style="display:none; line-height: 1.7; color: #d96b43; font-weight: bold; font-size: 14px; margin-top: 8px;">※ 請加入專屬 LINE 辦理，LINE 內會提供申請表單。</p>` : '') +
                 (internal
                     ? `<a data-nav="${pgEsc(u)}"${form ? ' data-form-entry="service" data-closed-text="加入專屬 LINE 辦理登記 ➔"' : ''} style="${style}">${pgEsc(b.buttonText)}</a>`
-                    : `<a href="${pgEsc(u)}" target="_blank" rel="noopener" style="${style}">${pgEsc(b.buttonText)}</a>`);
+                    : `<a href="${pgEsc(u)}" target="_blank" rel="noopener" style="${style}">${pgEsc(b.buttonText)}</a>`) + '</div>';
         }
-        return `<div style="border-top: 4px solid ${color}; background:white; padding:20px; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.05);">
+        return `<div class="infocard${b.highlight ? ' hl' : ''}" style="border-top: 4px solid ${color}; background:white; padding:20px; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.05);">
             <h3 style="color:${color}; font-size:18px; margin-bottom:10px;">${pgEsc(b.title)}</h3>
             ${b.text ? `<p style="line-height: 1.7; color: #4a5568;">${pgText(b.text)}</p>` : ''}${btn}</div>`;
     }
@@ -62,7 +62,7 @@ function renderSitePage(key, page) {
     if (!box) return;
     if (h2 && page.title) h2.textContent = page.title;
     let html = '', run = [], ci = 0;
-    const flush = () => { if (run.length) { html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-6">${run.join('')}</div>`; run = []; } };
+    const flush = () => { if (run.length) { html += `<div class="grid grid-cols-1 ${run.length > 1 ? 'md:grid-cols-2' : ''} gap-6 cardgrid">${run.join('')}</div>`; run = []; } };   // 只有一張卡片時佔滿整行
     page.blocks.forEach(b => {
         if (b.type === 'card') { run.push(pgBlockHtml(b, ci++)); return; }
         flush(); html += pgBlockHtml(b, 0);

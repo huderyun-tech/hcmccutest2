@@ -281,6 +281,7 @@ export function normalizePage(input, key) {
       const bt = String(b.buttonText || '').trim().slice(0, 60), bu = String(b.buttonUrl || '').trim().slice(0, 500);
       if (bu && !okUrl(bu)) throw new Error(`${where}的按鈕連結要是 https:// 開頭，或站內路徑（例如 /service-apply）`);
       if (bt && bu) { o.buttonText = bt; o.buttonUrl = bu; }
+      if (b.highlight) o.highlight = true;
       if (b.formCode === 'service' && bu === '/service-apply') o.formCode = 'service';     // 跟著「月子服務需求登記」開關走（關閉時自動改成 LINE 提示）
     }
     if (type === 'gallery') {

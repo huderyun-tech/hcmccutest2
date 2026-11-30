@@ -220,8 +220,8 @@ function toggleAnswer(ansId) {
 }
 
 /* ------------------------------ 手機版導覽選單 ------------------------------
-   桌機維持滑鼠 hover 展開（純 CSS）；手機（<= 900px）改成點一下展開／收合。 */
-const MOBILE_NAV_QUERY = '(max-width: 900px)';
+   桌機維持滑鼠 hover 展開（純 CSS）；手機與較窄視窗（<= 1280px）改成點一下展開／收合。 */
+const MOBILE_NAV_QUERY = '(max-width: 1280px)';
 const isMobileNav = () => window.matchMedia && window.matchMedia(MOBILE_NAV_QUERY).matches;
 
 function closeMobileNav() {

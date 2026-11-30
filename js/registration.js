@@ -506,7 +506,23 @@ function submitLaborForm(form) {
     submitRegistration(form, 'labor', '勞健保異動申請資料已成功送出！工會專員將於上班時間主動與您聯繫確認。');
 }
 
+/* 給付方式切換：選匯款才顯示並要求填銀行與帳號（隱藏時 disabled，不會送出空欄位） */
+document.addEventListener('change', ev => {
+    const t = ev.target;
+    if (!t || t.name !== 'benefit_pay') return;
+    const box = document.getElementById('benefitBank');
+    if (!box) return;
+    const on = t.value === 'transfer' && t.checked;
+    box.classList.toggle('hidden', !on);
+    box.querySelectorAll('input').forEach(i => { i.disabled = !on; i.required = on; });
+});
+
 function submitBenefitForm(form) {
+    const pay = form.querySelector('input[name="benefit_pay"]:checked');
+    if (pay && pay.value === 'transfer') {
+        const acct = String((form.querySelector('#benefitBankAcct') || {}).value || '').replace(/[\s-]/g, '');
+        if (!/^\d{6,20}$/.test(acct)) { alert('匯款帳號請只填數字（6～20 碼），不含空格與符號。'); return; }
+    }
     const e1 = (form.querySelector('#benefitEmail') || {}).value, e2 = (form.querySelector('#benefitEmail2') || {}).value;
     if (!form.querySelector('input[type="checkbox"]:not([data-reg-skip]):checked')) { alert('請至少勾選一個要請領的項目。'); return; }
     if (String(e1 || '').trim().toLowerCase() !== String(e2 || '').trim().toLowerCase()) { alert('兩次輸入的 Email 不一樣，請再確認一次。電子簽章文件會寄到這個信箱，打錯會收不到。'); (form.querySelector('#benefitEmail2') || form).focus(); return; }

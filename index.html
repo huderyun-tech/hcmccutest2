@@ -8,7 +8,7 @@
     
     <!-- 引入 Tailwind CSS 萬用 UI 庫 -->
     <!-- 後台連線設定與「提早讀取」：不等整頁與下面的外部程式載完，一開頁就先向後台要資料 -->
-    <script src="js/config.js?v=20261125-11"></script>
+    <script src="js/config.js?v=20261130-2"></script>
     <script>
         (function () {
             try {
@@ -860,7 +860,18 @@
                                 <label class="block text-sm font-medium text-slate-700 mb-2"><span class="text-red-500">*</span> 給付方式</label>
                                 <div class="flex flex-wrap items-center gap-5">
                                     <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_pay" value="cash" required class="accent-[#d96b43] mr-1.5"> 領取現金</label>
-                                    <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_pay" value="transfer" class="accent-[#d96b43] mr-1.5"> 匯款領取（帳號在電子簽章文件裡填寫）</label>
+                                    <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_pay" value="transfer" class="accent-[#d96b43] mr-1.5"> 匯款領取（請填下方帳號，電子簽章時再附存摺封面照片）</label>
+                                </div>
+                                <div id="benefitBank" class="hidden mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 匯款銀行（含分行）</label>
+                                        <input type="text" id="benefitBankName" maxlength="40" disabled class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="例如：永豐銀行 新竹分行">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 匯款帳號</label>
+                                        <input type="text" id="benefitBankAcct" inputmode="numeric" maxlength="30" disabled class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="只填數字">
+                                    </div>
+                                    <p class="md:col-span-2 text-xs text-slate-500">請使用會員本人（或申請人）的帳戶；電子簽章時請附上存摺封面照片供核對。</p>
                                 </div>
                             </div>
                             <div>
@@ -2921,11 +2932,11 @@
     <!-- news.js 是你最常更新的檔案，每次載入都會自動抓最新版，不需要改版本號 -->
     <script>document.write('<script src="js/news.js?t=' + Date.now() + '"><\/script>');</script>
     <script src="js/data.js?v=20261123-1"></script>
-    <script src="js/app.js?v=20261124-1"></script>
-    <script src="js/pages.js?v=20261127-1"></script>
-    <script src="js/courses.js?v=20261125-11"></script>
-    <script src="js/registration.js?v=20261125-11"></script>
-    <script src="js/form-extras.js?v=20261125-3"></script>
+    <script src="js/app.js?v=20261130-2"></script>
+    <script src="js/pages.js?v=20261130-2"></script>
+    <script src="js/courses.js?v=20261130-2"></script>
+    <script src="js/registration.js?v=20261130-2"></script>
+    <script src="js/form-extras.js?v=20261130-2"></script>
     <script src="js/address.js?v=20261125-1"></script>
     <script src="js/calculator.js?v=20261130-1"></script>
 </body>

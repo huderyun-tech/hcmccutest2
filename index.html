@@ -813,6 +813,17 @@
                                     <input type="email" id="benefitEmail" required class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="例: name@gmail.com">
                                 </div>
                             </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 出生年月日</label>
+                                    <input type="date" id="benefitBirth" required min="1900-01-01" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">入會日期</label>
+                                    <input type="date" id="benefitJoin" min="2000-01-01" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" title="不確定可留空">
+                                    <p class="text-xs text-slate-400 mt-1">不確定可留空，工會會協助確認。</p>
+                                </div>
+                            </div>
                             <div>
                                 <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 再輸入一次 Email（避免打錯）</label>
                                 <input type="email" id="benefitEmail2" data-reg-skip required autocomplete="off" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="請再輸入一次 Email">

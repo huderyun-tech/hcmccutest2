@@ -396,6 +396,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
       }
       if (b.type === 'card') {
         h += '<div class="grid" style="margin-top:10px">' + field('按鈕文字（不要按鈕就留空）', '<input type="text" data-pk="buttonText" value="' + esc(b.buttonText || '') + '">') + field('按鈕連結', '<input type="text" data-pk="buttonUrl" value="' + esc(b.buttonUrl || '') + '">', '外部網站要 https:// 開頭；站內頁面寫 /service-apply 這種路徑') + '</div>' +
+          '<label style="display:block;margin-top:8px"><input type="checkbox" data-pk="highlight"' + (b.highlight ? ' checked' : '') + '> 醒目顯示（淡橘色底、粗邊框，讓這張卡片更顯眼）</label>' +
           (b.formCode === 'service' ? '<div class="hint">這個按鈕會跟著「年度與表單」裡的「月子服務需求登記」開關走：關閉時自動改成 LINE。</div>' : '');
       }
       if (b.type === 'gallery') {
@@ -430,6 +431,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     });
     T.querySelectorAll('[data-gdel]').forEach(function (b) { b.onclick = function () { var p = b.dataset.gdel.split(':').map(Number); pgSync(); PG[PGKEY].blocks[p[0]].images.splice(p[1], 1); renderPages(); }; });
     T.querySelectorAll('[data-gmove]').forEach(function (b) { b.onclick = function () { var p = b.dataset.gmove.split(':').map(Number); pgSync(); var a = PG[PGKEY].blocks[p[0]].images; a.splice(p[1] - 1, 0, a.splice(p[1], 1)[0]); renderPages(); }; });
+    bindImgGc();
     $('btnPgSave').onclick = async function () {
       pgSync(); var page = JSON.parse(JSON.stringify(PG[PGKEY]));
       var st = await act(this, function () { return call('adminSavePage', { key: PGKEY, page: page }); }, '已儲存，網站約 1 分鐘內更新');
@@ -441,10 +443,18 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     };
   }
 
+  function bindImgGc() {   // 「清除沒在使用的圖片」：公告、網站內容兩個分頁都有
+    document.querySelectorAll('[data-imggc]').forEach(function (btn) {
+      btn.onclick = async function () {
+        if (!(await askConfirm('會刪除所有「沒有被任何已儲存公告或網站內容使用」的圖片（例如上傳後沒有儲存的）。確定嗎？', '確定清除'))) return;
+        var st = await act(btn, function () { return call('adminImageGc'); }, '已清除'); if (st) { S.images = st.images; if ($('pgTitle')) pgSync(); renderNews(); renderPages(); }
+      };
+    });
+  }
   function imgUsageText() {
     var u = S && S.images; if (!u) return '';
     var mb = (u.bytes / 1048576).toFixed(1);
-    return '目前已存圖片 ' + u.count + ' 張，約 ' + mb + ' MB（免費額度 1 GB）。' + (u.count ? ' <button type="button" class="small" id="btnImgGc">清除沒在使用的圖片</button>' : '');
+    return '目前已存圖片 ' + u.count + ' 張，約 ' + mb + ' MB（免費額度 1 GB）。' + (u.count ? ' <button type="button" class="small" data-imggc="1">清除沒在使用的圖片</button>' : '');
   }
   /* 上傳前先在瀏覽器縮小：最長邊 1280px、JPEG 品質 0.82，手機拍的大圖也不會太慢 */
   function shrinkImage(file) {
@@ -507,10 +517,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     });
     $('tab-news').querySelectorAll('[data-imgdel]').forEach(function (b) { b.onclick = function () { var p = b.dataset.imgdel.split(':'); syncNews(); NEWS[Number(p[0])].images.splice(Number(p[1]), 1); renderNews(); }; });
     $('tab-news').querySelectorAll('[data-imgmove]').forEach(function (b) { b.onclick = function () { var p = b.dataset.imgmove.split(':').map(Number); syncNews(); var a = NEWS[p[0]].images; a.splice(p[1] - 1, 0, a.splice(p[1], 1)[0]); renderNews(); }; });
-    if ($('btnImgGc')) $('btnImgGc').onclick = async function () {
-      if (!(await askConfirm('會刪除所有「沒有被任何已儲存公告使用」的圖片（例如上傳後沒有儲存的）。確定嗎？', '確定清除'))) return;
-      var st = await act(this, function () { return call('adminImageGc'); }, '已清除'); if (st) { S.images = st.images; renderNews(); }
-    };
+    bindImgGc();
     $('tab-news').querySelectorAll('select[data-k=link]').forEach(function (s) { s.onchange = function () { syncNews(); renderNews(); }; });
     $('btnNewsSave').onclick = async function () {
       syncNews();

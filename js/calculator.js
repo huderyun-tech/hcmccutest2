@@ -36,10 +36,64 @@ function setDateCustom() {
     dateType = 'custom';
 }
 
+/* ---------- 後台「勞健保試算」分頁的設定（沒有設定時沿用 data.js 的內建資料） ---------- */
+const CALC_CACHE_KEY = 'hcmccuCalc';
+
+function rebuildLaborTable() {
+    Object.keys(LABOR_FEE_TABLE).forEach(k => delete LABOR_FEE_TABLE[k]);
+    salaryLevels.forEach(lvl => {
+        LABOR_FEE_TABLE[lvl.salary] = {};
+        const daily = lvl.laborFee / 30;
+        for (let i = 1; i <= 30; i++) LABOR_FEE_TABLE[lvl.salary][i] = i === 30 ? lvl.laborFee : Math.round(daily * i);
+    });
+}
+
+function fillSalarySelect() {
+    const select = document.getElementById('salaryLevel');
+    if (!select) return;
+    const keep = parseInt(select.value);
+    select.innerHTML = '';
+    salaryLevels.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.salary;
+        opt.textContent = `第 ${item.level} 級 - $${item.salary.toLocaleString()}`;
+        select.appendChild(opt);
+    });
+    select.value = salaryLevels.some(s => s.salary === keep) ? keep : salaryLevels[0].salary;
+}
+
+function showCalcConstants() {
+    const u = document.getElementById('unionMonthlyFeeStr');
+    if (u) u.textContent = CONSTANTS.UNION_MONTHLY_FEE;
+    const a = document.getElementById('accidentRateStr');
+    if (a) a.textContent = CONSTANTS.ACCIDENT_RATE;
+}
+
+function applySiteCalc(calc, save = true) {
+    if (!calc || !Array.isArray(calc.levels) || !calc.levels.length) return;
+    const levels = calc.levels
+        .map(l => ({ salary: Number(l.salary), laborFee: Number(l.laborFee), nhiFee: Number(l.nhiFee) }))
+        .filter(l => l.salary > 0 && isFinite(l.laborFee) && isFinite(l.nhiFee))
+        .sort((a, b) => a.salary - b.salary);
+    if (!levels.length) return;
+    salaryLevels.length = 0;
+    levels.forEach((l, i) => salaryLevels.push({ level: i + 1, ...l }));
+    if (isFinite(Number(calc.unionMonthly))) CONSTANTS.UNION_MONTHLY_FEE = Number(calc.unionMonthly);
+    if (isFinite(Number(calc.entryFee))) CONSTANTS.ENTRY_FEE = Number(calc.entryFee);
+    if (calc.accidentRate) CONSTANTS.ACCIDENT_RATE = String(calc.accidentRate);
+    rebuildLaborTable();
+    fillSalarySelect();
+    showCalcConstants();
+    const eff = document.getElementById('calcEffective');
+    if (eff) { eff.textContent = calc.effective ? `（${calc.effective}）` : ''; }
+    if (save) { try { localStorage.setItem(CALC_CACHE_KEY, JSON.stringify(calc)); } catch (e) { /* 忽略 */ } }
+}
+
 /* ------------------------------ 初始化 ------------------------------ */
 function initCalculator() {
+    try { applySiteCalc(JSON.parse(localStorage.getItem(CALC_CACHE_KEY) || 'null'), false); } catch (e) { /* 忽略 */ }
     const select = document.getElementById('salaryLevel');
-    if (select) {
+    if (select && !select.options.length) {
         salaryLevels.forEach(item => {
             const opt = document.createElement('option');
             opt.value = item.salary;
@@ -49,12 +103,7 @@ function initCalculator() {
         select.value = salaryLevels[0].salary;
     }
     setToday();
-
-    const unionFeeStr = document.getElementById('unionMonthlyFeeStr');
-    if (unionFeeStr) unionFeeStr.textContent = CONSTANTS.UNION_MONTHLY_FEE;
-
-    const accidentRateStr = document.getElementById('accidentRateStr');
-    if (accidentRateStr) accidentRateStr.textContent = CONSTANTS.ACCIDENT_RATE;
+    showCalcConstants();
 }
 
 document.addEventListener('DOMContentLoaded', () => runInitStep('勞健保試算', initCalculator));

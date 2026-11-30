@@ -9,7 +9,7 @@
 
 /* 要加上這些功能的所有表單 id */
 const EXTRA_FORM_IDS = [
-    'applyForm', 'laborForm', 'serviceApplyForm',
+    'applyForm', 'laborForm', 'serviceApplyForm', 'benefitForm',
     'govCourseForm', 'selfCourseForm', 'skillCourseForm', 'maternityCourseForm', 'massageCourseForm'
 ];
 
@@ -292,7 +292,7 @@ function showSuccessModal({ message, receipt }) {
 /* ------------------------------ 表單開關（後台「表單開關」分頁） ------------------------------ */
 
 /* 表單代碼 → 網頁上的表單 id。課程報名表由「課程梯次」控制，不在這裡 */
-const FORM_SWITCH_IDS = { apply: 'applyForm', labor: 'laborForm', service: 'serviceApplyForm' };
+const FORM_SWITCH_IDS = { apply: 'applyForm', labor: 'laborForm', service: 'serviceApplyForm', benefit: 'benefitForm' };
 const FORM_SWITCH_CACHE_KEY = 'hcmccuFormSwitches';
 
 /* 套用後台的開關：

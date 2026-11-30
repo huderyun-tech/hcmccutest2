@@ -18,6 +18,7 @@ const ROUTES = {
     '/course-massage':     'course-massage-section',
     '/fee':                'fee-section',
     '/rates':              'rates-section',
+    '/benefit':            'benefit-section',
     '/exam':               'exam-section',
    '/mock-exam':          'mock-exam-section'
 };

@@ -83,6 +83,7 @@
                             <ul class="submenu">
                                 <li><a onclick="navigateToApply()">線上入會與申請</a></li>
                                 <li><a onclick="navigateTo('/labor', 'labor-section')">勞健保異動申請</a></li>
+                                <li><a onclick="navigateTo('/benefit', 'benefit-section')">會員互助金請領</a></li>
                                 <li><a href="https://line.me/ti/p/tuSgX9zNyE" target="_blank">請加入工會官方LINE</a></li>
                                 <li><a onclick="navigateTo('/fee', 'fee-section')">勞健保收費標準</a></li>
                             </ul>
@@ -710,6 +711,175 @@
                             本會深具社會責任感，積極落實「在地弱勢關懷」。我們攜手新竹市政府合作推動<strong>「到宅坐月子媒合服務」</strong>，專為新竹市弱勢族群婦女提供產後照護與關懷支援。透過專業媒合與貼心照護，讓弱勢產婦在迎接新生命的重要時刻，能獲得溫暖、專業且實質的照顧，展現社會防護網的溫度。
                         </p>
                     </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 區塊：會員互助金請領 (網址: /benefit ) -->
+    <div id="benefit-section" class="page-section">
+        <main class="exam-page-container exam-page-container--900">
+            <h2 class="section-title">會員互助金請領</h2>
+            <div class="exam-container exam-container--lg space-y-6">
+
+                <!-- 說明區：後台「網站內容 → 會員互助金請領」可編輯（內容由 js/pages.js 產生） -->
+                <div data-page-blocks class="space-y-6"></div>
+
+                <!-- 給付項目與檢附文件（金額與項目依本會福利互助金申請書） -->
+                <div class="info-image-card">
+                    <h3 class="info-image-title">給付項目與檢附文件</h3>
+                    <p class="hint-text">手機瀏覽可左右滑動表格。</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left" style="min-width:560px">
+                            <thead class="bg-slate-50 text-slate-600">
+                                <tr><th class="p-3">申請項目</th><th class="p-3">給付標準</th><th class="p-3 text-right">金額</th><th class="p-3">檢附文件</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr class="border-t border-slate-200">
+                                <td class="p-3 font-bold text-slate-800 whitespace-nowrap">結婚祝賀金</td>
+                                <td class="p-3 text-slate-600">會員本人結婚</td>
+                                <td class="p-3 font-bold text-[#d96b43] whitespace-nowrap text-right">1,200 元</td>
+                                <td class="p-3 text-slate-600">喜帖、戶口名簿影本</td>
+                            </tr>
+                            <tr class="border-t border-slate-200">
+                                <td class="p-3 font-bold text-slate-800 whitespace-nowrap">會員子女獎助學金</td>
+                                <td class="p-3 text-slate-600">高中、職／專科／大學或獨立學院以上：學業成績、操行(德育)平均 80 分以上</td>
+                                <td class="p-3 font-bold text-[#d96b43] whitespace-nowrap text-right">500 元</td>
+                                <td class="p-3 text-slate-600">戶口名簿影本、成績單</td>
+                            </tr>
+                            <tr class="border-t border-slate-200">
+                                <td class="p-3 font-bold text-slate-800 whitespace-nowrap">傷病失能慰問金</td>
+                                <td class="p-3 text-slate-600">會員因傷病成殘，經醫院診斷證明，終身不能再從事本業工作而必須退會退保者</td>
+                                <td class="p-3 font-bold text-[#d96b43] whitespace-nowrap text-right">5,000 元</td>
+                                <td class="p-3 text-slate-600">醫院診斷證明書</td>
+                            </tr>
+                            <tr class="border-t border-slate-200">
+                                <td class="p-3 font-bold text-slate-800 whitespace-nowrap">傷病住院慰問金</td>
+                                <td class="p-3 text-slate-600">會員本人因傷病住院（每年限一次）</td>
+                                <td class="p-3 font-bold text-[#d96b43] whitespace-nowrap text-right">1,000 元</td>
+                                <td class="p-3 text-slate-600">醫院診斷證明書</td>
+                            </tr>
+                            <tr class="border-t border-slate-200">
+                                <td class="p-3 font-bold text-slate-800 whitespace-nowrap">本人逝世祭奠金</td>
+                                <td class="p-3 text-slate-600">會員逝世遺有直系親屬</td>
+                                <td class="p-3 font-bold text-[#d96b43] whitespace-nowrap text-right">2,000 元</td>
+                                <td class="p-3 text-slate-600">死亡證明、親屬關係證明</td>
+                            </tr>
+                            <tr class="border-t border-slate-200">
+                                <td class="p-3 font-bold text-slate-800 whitespace-nowrap">家屬逝世祭奠金</td>
+                                <td class="p-3 text-slate-600">會員直系親屬逝世</td>
+                                <td class="p-3 font-bold text-[#d96b43] whitespace-nowrap text-right">1,100 元</td>
+                                <td class="p-3 text-slate-600">死亡證明、親屬關係證明</td>
+                            </tr>
+                            <tr class="border-t border-slate-200">
+                                <td class="p-3 font-bold text-slate-800 whitespace-nowrap">急難事故互助金</td>
+                                <td class="p-3 text-slate-600">會員遇有意外災害足以陷其生活困難</td>
+                                <td class="p-3 font-bold text-[#d96b43] whitespace-nowrap text-right">1,000 元</td>
+                                <td class="p-3 text-slate-600">急難事故證明</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 電子簽章請領表單 -->
+                <div id="benefit-form" style="scroll-margin-top: 20px;">
+                    <div style="background: #fff8f5; border-left: 4px solid #d96b43; padding: 18px 20px; border-radius: 6px; margin-bottom: 20px;">
+                        <h3 style="margin: 0 0 8px 0; color: #d96b43; font-size: 17px; font-weight: bold;">✍️ 電子簽章請領申請</h3>
+                        <p class="note-text">請填寫會員本人的資料與常用 Email。送出後，工會專員會核對會員資格，並把<strong>電子簽章文件寄到您填寫的 Email</strong>，由您在線上簽署並附上證明文件。這個表單只用來登記您要請領的項目，<strong>不需要在這裡填寫銀行帳號</strong>。</p>
+                    </div>
+
+                    <form id="benefitForm" onsubmit="event.preventDefault(); submitBenefitForm(this);" class="space-y-6">
+
+                        <div class="form-card form-card--muted">
+                            <h4 class="form-card-title form-card-title--gray">一、 會員資料</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 會員姓名</label>
+                                    <input type="text" required class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="請輸入會員姓名">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 會員編號</label>
+                                    <input type="text" required class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="請輸入會員編號">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 行動電話</label>
+                                    <input type="tel" required class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="例: 0912345678">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 會員本人 Email（電子簽章會寄到這裡）</label>
+                                    <input type="email" id="benefitEmail" required class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="例: name@gmail.com">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 再輸入一次 Email（避免打錯）</label>
+                                <input type="email" id="benefitEmail2" data-reg-skip required autocomplete="off" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="請再輸入一次 Email">
+                            </div>
+                        </div>
+
+                        <div class="form-card form-card--muted">
+                            <h4 class="form-card-title form-card-title--gray">二、 申請項目</h4>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-slate-700 mb-2"><span class="text-red-500">*</span> 請勾選要請領的項目（可複選）</label>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
+                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 結婚祝賀金（1,200 元）
+                                </label>
+                                <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
+                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 會員子女獎助學金（500 元）
+                                </label>
+                                <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
+                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 傷病失能慰問金（5,000 元）
+                                </label>
+                                <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
+                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 傷病住院慰問金（1,000 元）
+                                </label>
+                                <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
+                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 本人逝世祭奠金（2,000 元）
+                                </label>
+                                <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
+                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 家屬逝世祭奠金（1,100 元）
+                                </label>
+                                <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
+                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 急難事故互助金（1,000 元）
+                                </label>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-slate-700 mb-2"><span class="text-red-500">*</span> 申請人為會員之</label>
+                                <div class="flex flex-wrap items-center gap-5">
+                                    <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_who" value="self" required class="accent-[#d96b43] mr-1.5"> 本人</label>
+                                    <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_who" value="parent" class="accent-[#d96b43] mr-1.5"> 父母</label>
+                                    <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_who" value="spouse" class="accent-[#d96b43] mr-1.5"> 配偶</label>
+                                    <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_who" value="child" class="accent-[#d96b43] mr-1.5"> 子女</label>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-slate-700 mb-2"><span class="text-red-500">*</span> 給付方式</label>
+                                <div class="flex flex-wrap items-center gap-5">
+                                    <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_pay" value="cash" required class="accent-[#d96b43] mr-1.5"> 領取現金</label>
+                                    <label class="inline-flex items-center cursor-pointer text-sm text-slate-700"><input type="radio" name="benefit_pay" value="transfer" class="accent-[#d96b43] mr-1.5"> 匯款領取（帳號在電子簽章文件裡填寫）</label>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">備註（選填）</label>
+                                <textarea rows="3" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#d96b43] bg-white" placeholder="例如：請領事由、想補充的說明"></textarea>
+                            </div>
+                        </div>
+
+                        <label class="flex items-start cursor-pointer text-sm text-slate-700">
+                            <input type="checkbox" required data-reg-skip class="accent-[#d96b43] w-4 h-4 mr-2.5 mt-0.5"> 我確認以上資料正確，並同意工會使用這些資料辦理互助金請領與聯繫。
+                        </label>
+
+                        <!-- 送出按鈕（LINE 按鈕與機器人驗證由 js/form-extras.js 自動加入） -->
+                        <div class="pt-2">
+                            <button type="submit" class="w-full py-3.5 bg-[#d96b43] hover:bg-[#bf5630] text-white text-base font-bold rounded-xl shadow-lg transition-all cursor-pointer">
+                                送出電子簽章請領申請
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </main>
@@ -2516,7 +2686,7 @@
                     <div class="p-2 bg-[#d96b43] rounded-lg shadow-lg text-white">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
                     </div>
-                    <h2 class="text-2xl font-bold text-slate-800">工會勞健保費用試算系統</h2>
+                    <h2 class="text-2xl font-bold text-slate-800">工會勞健保費用試算系統<span id="calcEffective" class="text-sm font-normal text-slate-500 ml-2"></span></h2>
                 </div>
             </div>
             
@@ -2757,6 +2927,6 @@
     <script src="js/registration.js?v=20261125-11"></script>
     <script src="js/form-extras.js?v=20261125-3"></script>
     <script src="js/address.js?v=20261125-1"></script>
-    <script src="js/calculator.js?v=20261113-2"></script>
+    <script src="js/calculator.js?v=20261130-1"></script>
 </body>
 </html>

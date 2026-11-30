@@ -4,8 +4,8 @@
  */
 export const COURSE_KEYS = ['gov', 'self', 'skill', 'maternity', 'massage'];
 export const COURSE_LABELS = { gov: '托育職訓補助班', self: '托育市府自費班', skill: '術科加強班', maternity: '月子人員培訓班', massage: '嬰幼兒按摩班' };
-export const FORM_CODES = ['apply', 'labor', 'service'];
-export const FORM_NAMES = { apply: '線上申請入會', labor: '勞健保異動申請', service: '非新竹市市民月子服務媒合登記' };
+export const FORM_CODES = ['apply', 'labor', 'service', 'benefit'];
+export const FORM_NAMES = { apply: '線上申請入會', labor: '勞健保異動申請', service: '非新竹市市民月子服務媒合登記', benefit: '會員互助金電子簽章請領' };
 
 export function emptyConfig() {
   return { version: 1, updatedAt: '', batches: [], years: {}, forms: {}, news: [] };
@@ -96,6 +96,7 @@ export function publicPayload(config, countsDoc, nowMs) {
   });
   if ((config.news || []).length) out.news = news;
   const pg = publicPages(config); if (Object.keys(pg).length) out.pages = pg;
+  if (config.calc) out.calc = config.calc;
   return out;
 }
 
@@ -122,7 +123,7 @@ export function adminView(config, countsDoc, nowMs) {
     return { code, name: FORM_NAMES[code], open: f.open !== false, title: f.title || '', message: f.message || '', linkText: f.linkText || '', linkUrl: f.linkUrl || '' };
   });
   return {
-    ok: true, courseLabels: COURSE_LABELS, pages: adminPages(config), fees: { ...(config.fees || {}) }, batches, years, forms, news: (config.news || []).map(n => ({ ...n, show: n.show !== false })),
+    ok: true, courseLabels: COURSE_LABELS, pages: adminPages(config), calc: config.calc || DEFAULT_CALC, calcCustom: !!config.calc, fees: { ...(config.fees || {}) }, batches, years, forms, news: (config.news || []).map(n => ({ ...n, show: n.show !== false })),
     initialized: (config.batches || []).length > 0,
     codeCounts: counts,   // 試算表裡每個梯次代碼目前的報名人數（含已不在設定中的舊代碼）
     sheetUrl: (countsDoc && countsDoc.spreadsheetUrl) || '', sheetGids: (countsDoc && countsDoc.sheets) || {},
@@ -179,6 +180,43 @@ export function normalizeYears(list, current) {
   return years;
 }
 
+/* ---------- 勞健保試算：級距與費用 ---------- */
+export const DEFAULT_CALC = {
+  effective: '', unionMonthly: 120, entryFee: 1000, accidentRate: '0.19%',
+  levels: [[29500, 2070, 915], [30300, 2126, 940], [31800, 2230, 986], [33300, 2336, 1033], [34800, 2441, 1079], [36300, 2546, 1126],
+    [38200, 2680, 1185], [40100, 2813, 1244], [42000, 2946, 1303], [43900, 3079, 1362], [45800, 3212, 1421]].map(a => ({ salary: a[0], laborFee: a[1], nhiFee: a[2] }))
+};
+
+export function normalizeCalc(input, current) {
+  const src = input || {};
+  const base = current || DEFAULT_CALC;
+  const num = (v, label, max) => {
+    const n = Number(String(v == null ? '' : v).replace(/[,\s$]/g, ''));
+    if (!isFinite(n) || n < 0 || n > max || Math.round(n) !== n) throw new Error(`${label}請填 0～${max} 的整數`);
+    return n;
+  };
+  const levels = [];
+  const seen = new Set();
+  (Array.isArray(src.levels) ? src.levels : base.levels).forEach((l, i) => {
+    const salary = num(l.salary, `第 ${i + 1} 列的月投保薪資`, 1000000);
+    if (salary < 1) throw new Error(`第 ${i + 1} 列的月投保薪資不能是 0`);
+    if (seen.has(salary)) throw new Error(`月投保薪資 ${salary} 重複了`);
+    seen.add(salary);
+    levels.push({ salary, laborFee: num(l.laborFee, `${salary} 的勞保費`, 100000), nhiFee: num(l.nhiFee, `${salary} 的健保費`, 100000) });
+  });
+  if (!levels.length) throw new Error('至少要有一個薪資級距');
+  if (levels.length > 60) throw new Error('薪資級距最多 60 列');
+  levels.sort((a, b) => a.salary - b.salary);
+  const rate = String(src.accidentRate !== undefined ? src.accidentRate : base.accidentRate).trim().slice(0, 12);
+  return {
+    effective: String(src.effective !== undefined ? src.effective : (base.effective || '')).trim().slice(0, 40),
+    unionMonthly: num(src.unionMonthly !== undefined ? src.unionMonthly : base.unionMonthly, '工會月費', 100000),
+    entryFee: num(src.entryFee !== undefined ? src.entryFee : base.entryFee, '入會費', 100000),
+    accidentRate: rate,
+    levels
+  };
+}
+
 export function normalizeFees(map, current) {
   const fees = { ...(current || {}) };
   COURSE_KEYS.forEach(k => {
@@ -223,11 +261,30 @@ export function normalizeNews(list) {
    banner  = 大圖＋標題＋文字      card = 小卡片（標題、文字、可選按鈕；連續的卡片會並排）
    gallery = 圖片集（標題、說明、多張圖＋圖說，點圖可放大）      notice = 提示框（標題、文字）
    圖片可以是後台上傳的（id）或網站原有的檔案／外部網址（url）。 */
-export const PAGE_LABELS = { service: '月子服務介紹', rates: '勞健保費率與薪資級距' };
+export const PAGE_LABELS = { mission: '使命宣言與公益影響力', service: '月子服務介紹', rates: '勞健保費率與薪資級距', benefit: '會員互助金請領（說明區）' };
 export const PAGE_KEYS = Object.keys(PAGE_LABELS);
 const BLOCK_TYPES = ['banner', 'card', 'gallery', 'notice'];
 
 export const DEFAULT_PAGES = {
+  mission: {
+    title: '使命宣言與公益影響力',
+    blocks: [
+      { type: 'card', full: true, highlight: true, tag: 'Our Mission', title: '本會使命宣言 (Mission Statement)',
+        text: '本會成立以來，始終秉持**「服務會員、深耕在地、回饋社會」**的宗旨，致力於提供保障勞工權益與多元展能的優質平台。我們不僅是會員最堅實的後盾，更是推動地方產業人才提升與社會關懷的重要力量。在「會員服務」方面，我們深知勞保與健保是每位勞工生活的基石。本會提供專業、親切且嚴謹的投保諮詢、給付申請與權益維護服務，讓每位會員在奮鬥的路上無後顧之憂。' },
+      { type: 'card', tag: 'Impact 01', title: '職業訓練與人才培育',
+        text: '在「職業訓練培訓」領域，我們積極配合勞動部政策，辦理多元化的職業技能培訓課程。透過完善的師資與嚴謹的課程規劃，協助學員提升專業技能、拓展職場競爭力，並輔導第二專長培訓，為產業注入源源不絕的新動力。' },
+      { type: 'card', tag: 'Impact 02', title: '在地弱勢關懷與社會防護網',
+        text: '本會深具社會責任感，積極落實「在地弱勢關懷」。我們攜手新竹市政府合作推動**「到宅坐月子媒合服務」**，專為新竹市弱勢族群婦女提供產後照護與關懷支援。透過專業媒合與貼心照護，讓弱勢產婦在迎接新生命的重要時刻，能獲得溫暖、專業且實質的照顧，展現社會防護網的溫度。' }
+    ]
+  },
+  benefit: {
+    title: '會員互助金請領',
+    blocks: [
+      { type: 'notice', title: '💡 申請須知', text: '凡本會會員入會滿 1 年以上，且確實履行義務者，本會給予福利津貼互助及保障。\n符合申請資格者請於 3 個月內提出申請，經理事會核定後發給，逾期視同放棄。' },
+      { type: 'card', tag: '方式一', title: '紙本請領', text: '攜帶紙本文件與申請單，親自到工會辦理。\n\n工會地址：新竹市北大路22號4樓之2\n電話：(03) 526-5126\n\n申請書請先下載列印填寫；各項目應檢附的文件，請參考下方「給付項目與檢附文件」。', buttonText: '下載福利互助金申請書 (PDF)', buttonUrl: 'files/福利互助金申請書.pdf' },
+      { type: 'card', tag: '方式二', title: '電子簽章請領', text: '填寫下方簡易表單，勾選想請領的項目並提供會員本人的 Email，工會會把電子簽章文件寄給您，由您線上完成申請。\n\n電子簽章時需附上申請項目的證明文件，請先備妥電子檔或照片。', buttonText: '填寫電子簽章申請 ➔', buttonUrl: '#benefit-form' }
+    ]
+  },
   service: {
     title: '月子照顧與服務介紹專區',
     blocks: [
@@ -252,7 +309,7 @@ export const DEFAULT_PAGES = {
   }
 };
 
-const okUrl = u => /^(https:\/\/|images\/|\/[A-Za-z0-9\-\/]*$)/i.test(u);
+const okUrl = u => /^(https:\/\/|images\/|files\/|#[A-Za-z0-9_-]+$|\/[A-Za-z0-9\-\/]*$)/i.test(u);
 function cleanImage(im, where) {
   if (!im) return null;
   const out = {};
@@ -282,6 +339,8 @@ export function normalizePage(input, key) {
       if (bu && !okUrl(bu)) throw new Error(`${where}的按鈕連結要是 https:// 開頭，或站內路徑（例如 /service-apply）`);
       if (bt && bu) { o.buttonText = bt; o.buttonUrl = bu; }
       if (b.highlight) o.highlight = true;
+      if (b.full) o.full = true;
+      const tag = String(b.tag || '').trim().slice(0, 30); if (tag) o.tag = tag;
       if (b.formCode === 'service' && bu === '/service-apply') o.formCode = 'service';     // 跟著「月子服務需求登記」開關走（關閉時自動改成 LINE 提示）
     }
     if (type === 'gallery') {
@@ -293,6 +352,13 @@ export function normalizePage(input, key) {
     return o;
   });
   return { title, blocks, updatedAt: new Date().toISOString() };
+}
+export function pageFileIds(config) {                           // 卡片按鈕連到後台上傳的 PDF（/api/file/代碼）
+  const ids = [];
+  Object.keys(config.pages || {}).forEach(k => ((config.pages[k] || {}).blocks || []).forEach(b => {
+    const m = String(b.buttonUrl || '').match(/^\/api\/file\/([a-f0-9]{16})$/); if (m) ids.push(m[1]);
+  }));
+  return ids;
 }
 export function pageImageIds(config) {
   const ids = [];

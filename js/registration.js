@@ -465,6 +465,7 @@ async function loadRemoteBatchesCore() {
             batchDebug.forms = data.forms;
             if (data.years && typeof applyCourseYears === 'function') applyCourseYears(data.years);   // 各課程年度：後台「年度設定」分頁
             if (data.pages && typeof applySitePages === 'function') applySitePages(data.pages);   // 網站內容：後台「網站內容」分頁（要先於表單開關，按鈕才會跟著開關）
+            if (data.calc && typeof applySiteCalc === 'function') applySiteCalc(data.calc);   // 勞健保試算：後台「勞健保試算」分頁
             if (data.forms && typeof applyFormSwitches === 'function') applyFormSwitches(data.forms); // 表單開關：後台「表單開關」分頁
             if (Array.isArray(data.news) && typeof applySiteNews === 'function') applySiteNews(data.news);   // 最新公告：後台「最新公告」分頁
         }
@@ -503,6 +504,13 @@ function submitApplyForm(form) {
 
 function submitLaborForm(form) {
     submitRegistration(form, 'labor', '勞健保異動申請資料已成功送出！工會專員將於上班時間主動與您聯繫確認。');
+}
+
+function submitBenefitForm(form) {
+    const e1 = (form.querySelector('#benefitEmail') || {}).value, e2 = (form.querySelector('#benefitEmail2') || {}).value;
+    if (!form.querySelector('input[type="checkbox"]:not([data-reg-skip]):checked')) { alert('請至少勾選一個要請領的項目。'); return; }
+    if (String(e1 || '').trim().toLowerCase() !== String(e2 || '').trim().toLowerCase()) { alert('兩次輸入的 Email 不一樣，請再確認一次。電子簽章文件會寄到這個信箱，打錯會收不到。'); (form.querySelector('#benefitEmail2') || form).focus(); return; }
+    submitRegistration(form, 'benefit', '電子簽章請領申請已成功送出！工會專員核對資格後，會把電子簽章文件寄到您填寫的 Email，請留意信箱（也請看一下垃圾郵件匣）。');
 }
 
 function submitServiceApplyForm(form) {

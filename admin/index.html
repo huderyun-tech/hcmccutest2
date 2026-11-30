@@ -77,6 +77,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   <button data-tab="settings" type="button">年度與表單</button>
   <button data-tab="news" type="button">最新公告</button>
   <button data-tab="pages" type="button">網站內容</button>
+  <button data-tab="calc" type="button">勞健保試算</button>
   <button data-tab="help" type="button">使用說明</button>
 </nav>
 <main>
@@ -87,6 +88,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   <section id="tab-settings" class="sec"></section>
   <section id="tab-news" class="sec"></section>
   <section id="tab-pages" class="sec"></section>
+  <section id="tab-calc" class="sec"></section>
   <section id="tab-help" class="sec"></section>
 </main>
 
@@ -110,13 +112,14 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   /* ---------- 與後台溝通 ---------- */
   function call(name, a1) {
-    var map = { adminGetState: ['GET', 'state'], adminSaveBatch: ['POST', 'batch'], adminDeleteBatch: ['POST', 'batch-delete'], adminSaveYears: ['POST', 'years'], adminSaveFees: ['POST', 'fees'], adminSaveForms: ['POST', 'forms'], adminSaveNews: ['POST', 'news'], adminImport: ['POST', 'import'], adminMode: ['POST', 'mode'], adminImageGc: ['POST', 'image-gc'], adminSavePage: ['POST', 'page'], adminResetPage: ['POST', 'page-reset'] };
+    var map = { adminGetState: ['GET', 'state'], adminSaveBatch: ['POST', 'batch'], adminDeleteBatch: ['POST', 'batch-delete'], adminSaveYears: ['POST', 'years'], adminSaveFees: ['POST', 'fees'], adminSaveForms: ['POST', 'forms'], adminSaveNews: ['POST', 'news'], adminImport: ['POST', 'import'], adminMode: ['POST', 'mode'], adminImageGc: ['POST', 'image-gc'], adminSavePage: ['POST', 'page'], adminResetPage: ['POST', 'page-reset'], adminSaveCalc: ['POST', 'calc'], adminResetCalc: ['POST', 'calc-reset'] };
     var m = map[name], body;
     if (name === 'adminSaveBatch') body = { row: a1.row || '', batch: a1 };
     else if (name === 'adminSaveYears') body = { years: a1 };
     else if (name === 'adminSaveFees') body = a1;
     else if (name === 'adminSaveForms') body = { forms: a1 };
     else if (name === 'adminSaveNews') body = { news: a1 };
+    else if (name === 'adminSaveCalc') body = { calc: a1 };
     else if (name === 'adminSavePage') body = { key: a1.key, page: a1.page };
     else body = a1 || {};
     return fetch('/api/admin/' + m[1], { method: m[0], credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: m[0] === 'POST' ? JSON.stringify(body) : undefined })
@@ -202,7 +205,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
       });
       html += '</tbody></table></div>';
     });
-    var other = [['apply', '入會申請'], ['labor', '勞健保異動'], ['service', '月子服務需求']].filter(function (x) { return sheetTabUrl(x[0]); });
+    var other = [['apply', '入會申請'], ['labor', '勞健保異動'], ['service', '月子服務需求'], ['benefit', '福利互助金請領']].filter(function (x) { return sheetTabUrl(x[0]); });
     if (other.length) html += '<div class="card"><h2>其他表單的報名資料</h2><div class="row">' + other.map(function (x) { return '<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(sheetTabUrl(x[0])) + '">' + esc(x[1]) + '</a>'; }).join('') + '</div></div>';
     var known = {}; S.batches.forEach(function (b) { known[b.course + '|' + b.id] = 1; });
     var old = Object.keys(S.codeCounts || {}).filter(function (k) { return !known[k]; }).sort();
@@ -330,6 +333,76 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     return g ? base + '#gid=' + g.gid : base;
   }
   /* ---------- 年度與表單 ---------- */
+  /* ---------- 勞健保試算 ---------- */
+  var CALC = null;
+  function calcLoad() { if (!CALC || !document.querySelector('#tab-calc [data-cl]')) CALC = JSON.parse(JSON.stringify(S.calc)); }
+  function calcSync() {
+    var T = $('tab-calc'); if (!T.querySelector('[data-cl]') || !CALC) return;
+    ['effective', 'unionMonthly', 'entryFee', 'accidentRate'].forEach(function (k) { var i = T.querySelector('[data-cf="' + k + '"]'); if (i) CALC[k] = i.value; });
+    CALC.levels = Array.prototype.map.call(T.querySelectorAll('[data-cl]'), function (tr) {
+      var g = function (k) { return tr.querySelector('[data-k="' + k + '"]').value; };
+      return { salary: g('salary'), laborFee: g('laborFee'), nhiFee: g('nhiFee') };
+    });
+  }
+  function parseCalcPaste(txt) {
+    var out = [];
+    String(txt || '').split(/\r?\n/).forEach(function (ln) {
+      var n = ln.replace(/[,，$]/g, '').split(/[\s\t]+/).filter(Boolean).filter(function (x) { return /^\d+(\.\d+)?$/.test(x); });
+      if (n.length >= 3) out.push({ salary: n[n.length - 3], laborFee: n[n.length - 2], nhiFee: n[n.length - 1] });
+    });
+    return out;
+  }
+  function renderCalc() {
+    var T = $('tab-calc'); if (!CALC) return;
+    var h = '<div class="card"><h2>勞健保費用試算</h2><p class="hint">這裡的資料就是網站「勞健保費用試算系統」用的級距與費用。每年政府調整後，改這裡按儲存即可，不用再改程式。' +
+      (S.calcCustom ? '目前使用的是<b>後台設定</b>。' : '目前還沒在後台儲存過，網站使用的是程式內建的資料（下方顯示的就是內建資料）。') + '</p>' +
+      '<div class="grid">' +
+      field('適用期間（顯示在標題旁，可留空）', '<input type="text" data-cf="effective" placeholder="例如 115 年度" value="' + esc(CALC.effective) + '">') +
+      field('工會月費（元／月）', '<input type="number" min="0" data-cf="unionMonthly" value="' + esc(CALC.unionMonthly) + '">') +
+      field('入會費（元）', '<input type="number" min="0" data-cf="entryFee" value="' + esc(CALC.entryFee) + '">') +
+      field('職災費率（顯示用文字）', '<input type="text" data-cf="accidentRate" value="' + esc(CALC.accidentRate) + '">') +
+      '</div></div>';
+    h += '<div class="card"><h2>薪資級距（' + CALC.levels.length + ' 級）</h2><p class="hint">勞保費、健保費填「會員自付、整個月」的金額；首月中途加保的天數會由網站自動按日折算。級距會依月投保薪資由小到大自動排序。</p>' +
+      '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px">級</th><th style="text-align:left;padding:4px">月投保薪資</th><th style="text-align:left;padding:4px">勞保費／月</th><th style="text-align:left;padding:4px">健保費／月</th><th></th></tr></thead><tbody>' +
+      CALC.levels.map(function (l, i) {
+        return '<tr data-cl="' + i + '"><td style="padding:4px">' + (i + 1) + '</td>' +
+          '<td style="padding:4px"><input type="number" min="1" data-k="salary" value="' + esc(l.salary) + '"></td>' +
+          '<td style="padding:4px"><input type="number" min="0" data-k="laborFee" value="' + esc(l.laborFee) + '"></td>' +
+          '<td style="padding:4px"><input type="number" min="0" data-k="nhiFee" value="' + esc(l.nhiFee) + '"></td>' +
+          '<td style="padding:4px"><button class="small danger" type="button" data-cdel="' + i + '">刪除</button></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="row" style="margin-top:10px"><button type="button" id="calcAdd">＋ 新增一級</button></div></div>';
+    h += '<div class="card"><h2>快速更新（兩種方式擇一）</h2>' +
+      '<details open><summary><b>方式一：貼上新年度的表格</b>（最準，推薦）</summary><p class="hint">從勞保局、健保署的公告表複製到 Excel／試算表，整理成每列「月投保薪資　勞保費　健保費」三欄，直接貼進來。會取代上方全部級距。</p>' +
+      '<textarea id="calcPaste" rows="6" placeholder="例如：\n29500\t2070\t915\n30300\t2126\t940"></textarea><div style="margin-top:8px"><button type="button" id="calcPasteGo">用貼上的資料取代上方級距</button></div></details>' +
+      '<details style="margin-top:10px"><summary><b>方式二：只有薪資級距，依費率自動算費用</b></summary><p class="hint">先在上方把月投保薪資填好（勞保、健保欄位隨便填），再輸入費率，按下去會自動算出每級費用。<b>勞保算出來可能與公告表差 1～2 元</b>，請以公告表為準，必要時手動修正。</p>' +
+      '<div class="grid">' + field('勞保總費率 %（含職災）', '<input type="number" step="0.001" id="rLabor" value="11.69">') + field('健保費率 %', '<input type="number" step="0.001" id="rNhi" value="5.17">') + field('會員負擔比例 %', '<input type="number" id="rShare" value="60">') + '</div>' +
+      '<div style="margin-top:8px"><button type="button" id="calcAuto">依費率計算全部級距</button></div></details></div>';
+    h += '<div class="card"><div class="row"><button class="primary" id="calcSave" type="button">儲存勞健保試算設定</button><button id="calcReset" type="button" class="danger">還原成程式內建資料</button></div>' +
+      '<p class="hint" style="margin-top:8px">儲存後網站約 1 分鐘內更新。建議先到網站的試算頁，選一個級距算一次，對照公告表確認。</p></div>';
+    T.innerHTML = h;
+    T.querySelectorAll('[data-cdel]').forEach(function (b) { b.onclick = function () { calcSync(); CALC.levels.splice(Number(b.dataset.cdel), 1); renderCalc(); }; });
+    $('calcAdd').onclick = function () { calcSync(); var last = CALC.levels[CALC.levels.length - 1]; CALC.levels.push({ salary: last ? Number(last.salary) + 1500 : '', laborFee: '', nhiFee: '' }); renderCalc(); };
+    $('calcPasteGo').onclick = function () { calcSync(); var rows = parseCalcPaste($('calcPaste').value); if (!rows.length) { toast('沒有讀到資料：每列要有「月投保薪資、勞保費、健保費」三個數字', true); return; } CALC.levels = rows; renderCalc(); toast('已讀入 ' + rows.length + ' 級，請檢查後按「儲存」'); };
+    $('calcAuto').onclick = function () {
+      calcSync(); var lr = Number($('rLabor').value), nr = Number($('rNhi').value), sh = Number($('rShare').value);
+      if (!(lr > 0 && nr > 0 && sh > 0)) { toast('費率與負擔比例請填大於 0 的數字', true); return; }
+      var bad = CALC.levels.some(function (l) { return !(Number(l.salary) > 0); }); if (bad) { toast('請先填好每一級的月投保薪資', true); return; }
+      CALC.levels.forEach(function (l) { l.laborFee = Math.round(Number(l.salary) * lr / 100 * sh / 100); l.nhiFee = Math.round(Number(l.salary) * nr / 100 * sh / 100); });
+      renderCalc(); toast('已自動計算，請對照公告表檢查後按「儲存」');
+    };
+    $('calcSave').onclick = async function () {
+      calcSync();
+      var st = await act(this, function () { return call('adminSaveCalc', CALC); }, '已儲存，網站約 1 分鐘內更新');
+      if (st) { S = st; CALC = JSON.parse(JSON.stringify(S.calc)); markSaved('勞健保試算', ['共 ' + S.calc.levels.length + ' 級：' + S.calc.levels[0].salary + ' ～ ' + S.calc.levels[S.calc.levels.length - 1].salary, '工會月費 ' + S.calc.unionMonthly + ' 元、入會費 ' + S.calc.entryFee + ' 元']); renderCalc(); renderSaved(); }
+    };
+    $('calcReset').onclick = async function () {
+      if (!(await askConfirm('確定還原成程式內建的級距與費用？（你在後台設定的會被清掉）', '還原'))) return;
+      var st = await act(this, function () { return call('adminResetCalc', {}); }, '已還原');
+      if (st) { S = st; CALC = JSON.parse(JSON.stringify(S.calc)); renderCalc(); }
+    };
+  }
+
   function renderSettings() {
     var h = '<div class="card"><h2>各課程年度</h2><p class="hint">填民國年（例如 116）。網頁上的標題、表單、按鈕、成功訊息裡的年度都會一起更新。</p><div class="grid">' +
       S.years.map(function (y) { return field(esc(y.name), '<input type="number" min="100" max="300" data-year="' + esc(y.course) + '" value="' + esc(y.year) + '">'); }).join('') +
@@ -396,7 +469,10 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
           '<div><button type="button" class="small" data-bimg="' + i + '">' + (b.image ? '更換圖片' : '＋ 上傳圖片') + '</button>' + (b.image ? ' <button type="button" class="small danger" data-bimgdel="' + i + '">移除圖片</button>' : '') + '<input type="file" accept="image/jpeg,image/png,image/webp" style="display:none" data-bfile="' + i + '"></div></div></div>';
       }
       if (b.type === 'card') {
-        h += '<div class="grid" style="margin-top:10px">' + field('按鈕文字（不要按鈕就留空）', '<input type="text" data-pk="buttonText" value="' + esc(b.buttonText || '') + '">') + field('按鈕連結', '<input type="text" data-pk="buttonUrl" value="' + esc(b.buttonUrl || '') + '">', '外部網站要 https:// 開頭；站內頁面寫 /service-apply 這種路徑') + '</div>' +
+        h += '<div class="grid" style="margin-top:10px">' + field('標籤（卡片標題前的小圓標，可留空）', '<input type="text" data-pk="tag" value="' + esc(b.tag || '') + '">') + '</div>' +
+          '<label style="display:block;margin-top:8px"><input type="checkbox" data-pk="full"' + (b.full ? ' checked' : '') + '> 整行顯示（單獨佔一整列，不和其他卡片並排）</label>' +
+          '<div class="grid" style="margin-top:10px">' + field('按鈕文字（不要按鈕就留空）', '<input type="text" data-pk="buttonText" value="' + esc(b.buttonText || '') + '">') + field('按鈕連結', '<input type="text" data-pk="buttonUrl" value="' + esc(b.buttonUrl || '') + '">', '外部網站要 https:// 開頭；站內頁面寫 /service-apply 這種路徑；要連到同頁某處寫 #名稱') + '</div>' +
+          '<div class="row" style="margin-top:6px"><button type="button" class="small" data-cfile="' + i + '">上傳 PDF 當成按鈕連結</button><input type="file" accept="application/pdf" style="display:none" data-cfilein="' + i + '"><span class="hint" style="margin:0">' + (/^\/api\/file\//.test(b.buttonUrl || '') ? '目前連結的是後台上傳的 PDF' : '上傳後會自動填入上面的連結（PDF 最大約 8MB）') + '</span></div>' +
           '<label style="display:block;margin-top:8px"><input type="checkbox" data-pk="highlight"' + (b.highlight ? ' checked' : '') + '> 醒目顯示（淡橘色底、粗邊框，讓這張卡片更顯眼）</label>' +
           (b.formCode === 'service' ? '<div class="hint">這個按鈕會跟著「年度與表單」裡的「月子服務需求登記」開關走：關閉時自動改成 LINE。</div>' : '');
       }
@@ -411,13 +487,15 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
       h += '</div>';
     });
     h += '<div class="card"><div class="row"><b>新增區塊：</b>' + Object.keys(BLOCK_NAMES).map(function (t) { return '<button type="button" class="small" data-badd="' + t + '">＋ ' + esc(BLOCK_NAMES[t]) + '</button>'; }).join('') + '</div></div>';
-    h += '<div class="card"><div class="row"><button class="primary" id="btnPgSave" type="button">儲存這個頁面</button>' + (pg.saved ? '<button type="button" class="danger" id="btnPgReset">還原成網站原本的內容</button>' : '') + '<a class="btn small" style="text-decoration:none;margin-left:auto" target="_blank" rel="noopener" href="' + (PGKEY === 'service' ? '/service' : '/rates') + '">開啟網站上的這個頁面</a></div></div>';
+    h += '<div class="card"><div class="row"><button class="primary" id="btnPgSave" type="button">儲存這個頁面</button>' + (pg.saved ? '<button type="button" class="danger" id="btnPgReset">還原成網站原本的內容</button>' : '') + '<a class="btn small" style="text-decoration:none;margin-left:auto" target="_blank" rel="noopener" href="' + ({ mission: '/mission', service: '/service', rates: '/rates', benefit: '/benefit' }[PGKEY] || '/') + '">開啟網站上的這個頁面</a></div></div>';
     $('tab-pages').innerHTML = h;
     var T = $('tab-pages');
     T.querySelectorAll('[data-pgsel]').forEach(function (b) { b.onclick = function () { pgSync(); PGKEY = b.dataset.pgsel; renderPages(); }; });
     T.querySelectorAll('[data-bmove]').forEach(function (b) { b.onclick = function () { pgSync(); var p = b.dataset.bmove.split(':').map(Number), a = PG[PGKEY].blocks; a.splice(p[0] + p[1], 0, a.splice(p[0], 1)[0]); renderPages(); }; });
     T.querySelectorAll('[data-bdel]').forEach(function (b) { b.onclick = async function () { if (!(await askConfirm('確定刪除這個區塊？（按「儲存這個頁面」後才會真的生效）', '刪除'))) return; pgSync(); PG[PGKEY].blocks.splice(Number(b.dataset.bdel), 1); renderPages(); }; });
     T.querySelectorAll('[data-badd]').forEach(function (b) { b.onclick = function () { pgSync(); var t = b.dataset.badd, nb = { type: t, title: '', text: '' }; if (t === 'gallery') { nb.hint = ''; nb.images = []; delete nb.text; } PG[PGKEY].blocks.push(nb); renderPages(); }; });
+    T.querySelectorAll('[data-cfile]').forEach(function (b) { b.onclick = function () { T.querySelector('[data-cfilein="' + b.dataset.cfile + '"]').click(); }; });
+    T.querySelectorAll('[data-cfilein]').forEach(function (inp) { inp.onchange = async function () { var f = inp.files[0]; if (!f) return; pgSync(); try { toast('上傳中…'); var r = await uploadFile(f); var bl = PG[PGKEY].blocks[Number(inp.dataset.cfilein)]; bl.buttonUrl = r.url; if (!bl.buttonText) bl.buttonText = '下載 ' + r.name; toast('PDF 已上傳，記得按「儲存這個頁面」'); } catch (e) { toast(e.message, true); } renderPages(); }; });
     T.querySelectorAll('[data-bimg]').forEach(function (b) { b.onclick = function () { T.querySelector('[data-bfile="' + b.dataset.bimg + '"]').click(); }; });
     T.querySelectorAll('[data-bfile]').forEach(function (inp) { inp.onchange = async function () { var f = inp.files[0]; if (!f) return; pgSync(); try { toast('上傳中…'); var r = await uploadImage(f); PG[PGKEY].blocks[Number(inp.dataset.bfile)].image = { id: r.id, alt: '', caption: '' }; toast('圖片已上傳，記得按「儲存這個頁面」'); } catch (e) { toast(e.message, true); } renderPages(); }; });
     T.querySelectorAll('[data-bimgdel]').forEach(function (b) { b.onclick = function () { pgSync(); delete PG[PGKEY].blocks[Number(b.dataset.bimgdel)].image; renderPages(); }; });
@@ -455,8 +533,8 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   }
   function imgUsageText() {
     var u = S && S.images; if (!u) return '';
-    var mb = (u.bytes / 1048576).toFixed(1);
-    return '目前已存圖片 ' + u.count + ' 張，約 ' + mb + ' MB（免費額度 1 GB）。' + (u.count ? ' <button type="button" class="small" data-imggc="1">清除沒在使用的圖片</button>' : '');
+    var mb = ((u.bytes + (u.fileBytes || 0)) / 1048576).toFixed(1), n = u.count + (u.files || 0);
+    return '目前已存圖片 ' + u.count + ' 張' + (u.files ? '、PDF ' + u.files + ' 個' : '') + '，共約 ' + mb + ' MB（免費額度 1 GB）。' + (n ? ' <button type="button" class="small" data-imggc="1">清除沒在使用的圖片與檔案</button>' : '');
   }
   /* 上傳前先在瀏覽器縮小：最長邊 1280px、JPEG 品質 0.82，手機拍的大圖也不會太慢 */
   function shrinkImage(file) {
@@ -472,6 +550,15 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('無法讀取這個圖片檔')); };
       img.src = url;
     });
+  }
+  async function uploadFile(file) {
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) throw new Error('只能上傳 PDF 檔');
+    if (file.size > 8000000) throw new Error('PDF 太大（上限約 8MB）');
+    var res = await fetch('/api/admin/file', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/pdf', 'X-Filename': encodeURIComponent(file.name) }, body: file });
+    var ct = res.headers.get('content-type') || '';
+    if (res.redirected || ct.indexOf('json') < 0) throw new Error('登入已逾時，請重新整理這個頁面再登入一次');
+    var j = await res.json(); if (!j.ok) throw new Error(j.error || '上傳失敗');
+    if (S && S.images) { S.images.files = (S.images.files || 0) + 1; S.images.fileBytes = (S.images.fileBytes || 0) + (j.size || 0); } refreshUsage(); return j;
   }
   async function uploadImage(file) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('只能上傳 JPG、PNG、WebP 圖片');
@@ -544,6 +631,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   function renderHelp() {
     $('tab-help').innerHTML = '<div class="card"><h2>使用說明</h2>' +
       '<details open><summary>改課程、名額、費用</summary><p>到「課程與名額」按「編輯」。費用填數字即可，網站各報名表與 9 折金額會自動同步。總名額填了之後，尚餘名額會依報名人數自動計算。儲存後網站約 1 分鐘內更新。</p></details>' +
+      '<details><summary>每年調整勞健保級距</summary><p>到「勞健保試算」，把新年度表格（月投保薪資、勞保費、健保費三欄）貼進「方式一」，按「用貼上的資料取代」，確認無誤後儲存。工會月費、入會費也在同一頁。</p></details>' +
       '<details><summary>候補怎麼用</summary><p>在梯次的「候補名額」填數字（例如 10），額滿後網站就會開放登記候補。有人取消時名額會自動釋出，由工作人員通知候補者；候補轉正取請到試算表把該筆「報名類別」改成「正取」。</p></details>' +
       '<details><summary>查看與處理報名名單</summary><p>到「課程與名額」，按該課程旁的「開啟試算表分頁」，會直接開到 Google 試算表對應的分頁。取消報名＝把「是否取消」選成「是」，名額約 1 分鐘內釋出。</p></details>' +
       '<details><summary>啟用名額同步（第一次必做）</summary><p>在 Google 試算表選單「報名後台 → 啟用 Cloudflare 名額同步（每分鐘）」。之後試算表上的報名人數會每分鐘自動同步到這裡與網站。</p></details>' +
@@ -594,7 +682,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     renderBatches(); renderSettings(); renderHelp(); renderMode(); renderSaved();
     if (!S.initialized) { $('tab-batches').insertAdjacentHTML('afterbegin', '<div class="card" style="border-color:var(--brand)"><h2>第一次使用：匯入現有設定</h2><p class="hint">目前還沒有設定。按下按鈕，會把 Google 試算表上現有的課程梯次、年度、表單開關、公告複製過來（只需要做一次）。</p><button class="primary" id="btnImport" type="button">從試算表匯入</button></div>'); $('btnImport').onclick = async function () { var st = await act(this, function () { return call('adminImport', {}); }, '已匯入'); if (st) { S = st; NEWS = JSON.parse(JSON.stringify(S.news || [])); renderAll(); } }; }
     if (!NEWS.length || !document.querySelector('#tab-news [data-n]')) { NEWS = JSON.parse(JSON.stringify(S.news || [])); }
-    renderNews(); pgLoad(); renderPages();
+    renderNews(); pgLoad(); renderPages(); calcLoad(); renderCalc();
   }
 
   async function load() {

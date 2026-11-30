@@ -86,7 +86,7 @@ async function handleSubmit(context) {
 
 /* ====================== 新版：設定存在 Cloudflare KV ====================== */
 
-import { publicPayload, adminView, normalizeBatchInput, normalizeYears, normalizeForms, normalizeNews, normalizeFees, normalizePage, pageImageIds, PAGE_KEYS, configFromLegacy, emptyConfig, computeBatch } from '../_lib/core.js';
+import { publicPayload, adminView, normalizeBatchInput, normalizeYears, normalizeForms, normalizeNews, normalizeFees, normalizeCalc, normalizePage, pageImageIds, pageFileIds, PAGE_KEYS, configFromLegacy, emptyConfig, computeBatch } from '../_lib/core.js';
 import { requireAdmin, verifySigned, hmacHex } from '../_lib/auth.js';
 
 const KV_CONFIG = 'config', KV_COUNTS = 'counts';
@@ -244,17 +244,29 @@ function usedImageIds(cfg) {                                    // 公告和網�
   return set;
 }
 async function imageUsage(env) {
-  let count = 0, bytes = 0, cursor;
+  let count = 0, bytes = 0, files = 0, fileBytes = 0, cursor;
   try {
     do {
-      const l = await kv(env).list({ prefix: 'img:', cursor });
-      (l.keys || []).forEach(k => { count++; bytes += (k.metadata && k.metadata.size) || 0; });
+      const l = await kv(env).list({ cursor });
+      (l.keys || []).forEach(k => {
+        const size = (k.metadata && k.metadata.size) || 0;
+        if (k.name.startsWith('img:')) { count++; bytes += size; } else if (k.name.startsWith('file:')) { files++; fileBytes += size; }
+      });
       cursor = l.list_complete ? null : l.cursor;
     } while (cursor);
   } catch (e) { /* 忽略 */ }
-  return { count, bytes };
+  return { count, bytes, files, fileBytes };
 }
 async function deleteImages(env, ids) { for (const id of ids) { try { await kv(env).delete('img:' + id); } catch (e) { /* 忽略 */ } } }
+async function deleteFiles(env, ids) { for (const id of ids) { try { await kv(env).delete('file:' + id); } catch (e) { /* 忽略 */ } } }
+const FILE_MAX = 8000000;            // PDF 上限約 8MB
+async function handleFileGet(context, id) {
+  if (!IMG_ID.test(id) || !kv(context.env)) return new Response('Not found', { status: 404 });
+  const r = await kv(context.env).getWithMetadata('file:' + id, { type: 'arrayBuffer', cacheTtl: 3600 });
+  if (!r || !r.value) return new Response('Not found', { status: 404 });
+  const name = encodeURIComponent((r.metadata && r.metadata.name) || '檔案.pdf');
+  return new Response(r.value, { status: 200, headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': "inline; filename*=UTF-8''" + name, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+}
 
 async function loadAdminState(env) {
   const cfg = (await getDoc(env, KV_CONFIG, 1)) || emptyConfig();
@@ -299,6 +311,18 @@ async function handleAdmin(context, path) {
       await kv(env).put('img:' + id, buf, { metadata: { type, size: buf.byteLength, by: auth.email, at: new Date().toISOString() } });
       return ok({ id, url: '/api/img/' + id, size: buf.byteLength });
     }
+    if (sub === 'file') {                                       // 上傳一個 PDF（內容就是檔案本身，檔名放在 X-Filename）
+      const buf = await request.arrayBuffer();
+      if (!buf.byteLength) return fail('沒有收到檔案');
+      if (buf.byteLength > FILE_MAX) return fail('檔案太大（上限約 8MB）');
+      const u8 = new Uint8Array(buf);
+      if (String.fromCharCode(...u8.slice(0, 5)) !== '%PDF-') return fail('只能上傳 PDF 檔');
+      let name = '檔案.pdf'; try { name = decodeURIComponent(request.headers.get('X-Filename') || '') || name; } catch (e) { /* 用預設 */ }
+      name = name.replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 100);
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, '0')).join('');
+      await kv(env).put('file:' + id, buf, { metadata: { type: 'application/pdf', name, size: buf.byteLength, by: auth.email, at: new Date().toISOString() } });
+      return ok({ id, url: '/api/file/' + id, name, size: buf.byteLength });
+    }
     let input;
     try { input = JSON.parse((await request.text()) || '{}'); } catch (e) { return fail('資料格式不正確', 400); }
     if (sub === 'mode') {
@@ -334,25 +358,33 @@ async function handleAdmin(context, path) {
       (Array.isArray(input.clearBatchFees) ? input.clearBatchFees : []).forEach(course => {
         (cfg.batches || []).forEach(b => { if (b.course === course) delete b.fee; });
       });
+    } else if (sub === 'calc') {                                 // 勞健保試算：級距與費用
+      cfg.calc = normalizeCalc(input.calc, cfg.calc);
+    } else if (sub === 'calc-reset') {
+      delete cfg.calc;
     } else if (sub === 'forms') {
       cfg.forms = normalizeForms(input.forms, cfg.forms);
     } else if (sub === 'image-gc') {                           // 清除沒有被任何公告使用的圖片
-      const used = usedImageIds(cfg); let removed = 0, cursor;
+      const used = usedImageIds(cfg), usedFiles = new Set(pageFileIds(cfg)); let removed = 0, cursor;
       do {
-        const l = await kv(env).list({ prefix: 'img:', cursor });
-        for (const k of (l.keys || [])) { const id = k.name.slice(4); if (!used.has(id)) { await kv(env).delete(k.name); removed++; } }
+        const l = await kv(env).list({ cursor });
+        for (const k of (l.keys || [])) {
+          if (k.name.startsWith('img:') && !used.has(k.name.slice(4))) { await kv(env).delete(k.name); removed++; }
+          else if (k.name.startsWith('file:') && !usedFiles.has(k.name.slice(5))) { await kv(env).delete(k.name); removed++; }
+        }
         cursor = l.list_complete ? null : l.cursor;
       } while (cursor);
       return ok({ ...av(env, cfg, counts, now), email: auth.email, mode: await getMode(env, 1), images: await imageUsage(env), removed });
     } else if (sub === 'page' || sub === 'page-reset') {        // 儲存／還原「網站內容」頁面
       const key = String(input.key || '');
       if (PAGE_KEYS.indexOf(key) < 0) return fail('不支援的頁面');
-      const before = usedImageIds(cfg);
+      const before = usedImageIds(cfg), beforeF = new Set(pageFileIds(cfg));
       cfg.pages = { ...(cfg.pages || {}) };
       if (sub === 'page') cfg.pages[key] = normalizePage(input.page, key); else delete cfg.pages[key];
-      const after = usedImageIds(cfg);
+      const after = usedImageIds(cfg), afterF = new Set(pageFileIds(cfg));
       await putDoc(env, KV_CONFIG, stamp(cfg, auth.email));
       await deleteImages(env, [...before].filter(id => !after.has(id)));
+      await deleteFiles(env, [...beforeF].filter(id => !afterF.has(id)));
     } else if (sub === 'news') {
       const before = usedImageIds(cfg);
       cfg.news = normalizeNews(input.news);
@@ -388,6 +420,7 @@ export async function onRequest(context) {
   const path = new URL(request.url).pathname.replace(/\/+$/, '');
   try {
     if (path.startsWith('/api/admin')) return await handleAdmin(context, path);
+    if (request.method === 'GET' && path.startsWith('/api/file/')) return await handleFileGet(context, path.slice(10));
     if (request.method === 'GET' && path.startsWith('/api/img/')) return await handleImageGet(context, path.slice(9));
     if (request.method === 'POST' && path === '/api/sync') return await handleSync(context);
     if (request.method === 'GET' && path === '/api/batches') return (await handleBatchesNew(context)) || await handleBatches(context);

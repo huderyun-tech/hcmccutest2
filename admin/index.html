@@ -164,6 +164,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   });
   function showTab(name) {
     document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x.dataset.tab === name); });
+    if (typeof refreshUsage === 'function' && S) refreshUsage();
     document.querySelectorAll('.sec').forEach(function (x) { x.classList.toggle('on', x.id === 'tab-' + name); });
   }
 
@@ -381,7 +382,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   function thumb(im, w, h) { return '<img src="' + esc(imgSrcOf(im)) + '" alt="" style="width:' + w + 'px;height:' + h + 'px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;background:#f3f3f3">'; }
   function renderPages() {
     var pg = PG[PGKEY]; if (!pg) { $('tab-pages').innerHTML = ''; return; }
-    var h = '<div class="card"><h2>網站內容</h2><p class="hint">在這裡改網站上的文字與圖片。選擇要編輯的頁面，改完按最下面的「儲存這個頁面」，網站約 1 分鐘內更新。</p><div class="row">' +
+    var h = '<div class="card"><h2>網站內容</h2><p class="hint">在這裡改網站上的文字與圖片。選擇要編輯的頁面，改完按最下面的「儲存這個頁面」，網站約 1 分鐘內更新。</p><p class="hint imgusage" style="margin-top:4px">' + imgUsageText() + '</p><div class="row">' +
       Object.keys(PG).map(function (k) { return '<button type="button" class="' + (k === PGKEY ? 'primary' : '') + '" data-pgsel="' + k + '">' + esc(PG[k].label) + '</button>'; }).join('') + '</div></div>';
     h += '<div class="card"><div class="row"><b>' + esc(pg.label) + '</b>' + (pg.saved ? '<span class="badge">已在後台編輯過</span>' : '<span class="badge">目前顯示網站原本的內容（儲存後才會改由後台控制）</span>') + '</div>' +
       '<div style="margin-top:10px">' + field('頁面標題', '<input type="text" id="pgTitle" value="' + esc(pg.title) + '">') + '</div></div>';
@@ -443,6 +444,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     };
   }
 
+  function refreshUsage() { document.querySelectorAll('.imgusage').forEach(function (el) { el.innerHTML = imgUsageText(); }); bindImgGc(); }
   function bindImgGc() {   // 「清除沒在使用的圖片」：公告、網站內容兩個分頁都有
     document.querySelectorAll('[data-imggc]').forEach(function (btn) {
       btn.onclick = async function () {
@@ -477,10 +479,11 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     var res = await fetch('/api/admin/image', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
     var ct = res.headers.get('content-type') || '';
     if (res.redirected || ct.indexOf('json') < 0) throw new Error('登入已逾時，請重新整理這個頁面再登入一次');
-    var j = await res.json(); if (!j.ok) throw new Error(j.error || '上傳失敗'); return j;
+    var j = await res.json(); if (!j.ok) throw new Error(j.error || '上傳失敗');
+    if (S && S.images) { S.images.count++; S.images.bytes += (j.size || 0); } refreshUsage(); return j;
   }
   function renderNews() {
-    var h = '<div class="card"><div class="row"><div><h2>最新公告</h2><p class="hint">網站會依日期由新到舊自動排列。內容可直接換行；按鈕可選「前往報名」。改完要按最下面的「儲存全部公告」。</p><p class="hint" style="margin-top:4px">' + imgUsageText() + '</p></div><button type="button" id="btnNewsAdd" style="margin-left:auto" class="primary">＋ 新增公告</button></div></div>';
+    var h = '<div class="card"><div class="row"><div><h2>最新公告</h2><p class="hint">網站會依日期由新到舊自動排列。內容可直接換行；按鈕可選「前往報名」。改完要按最下面的「儲存全部公告」。</p><p class="hint imgusage" style="margin-top:4px">' + imgUsageText() + '</p></div><button type="button" id="btnNewsAdd" style="margin-left:auto" class="primary">＋ 新增公告</button></div></div>';
     NEWS.forEach(function (n, i) {
       var linkOpts = LINK_PRESETS.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === n.link ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('');
       var custom = n.link && !LINK_PRESETS.some(function (p) { return p[0] === n.link; });

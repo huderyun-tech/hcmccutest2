@@ -76,6 +76,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   <button data-tab="batches" class="on" type="button">課程與名額</button>
   <button data-tab="settings" type="button">年度與表單</button>
   <button data-tab="news" type="button">最新公告</button>
+  <button data-tab="pages" type="button">網站內容</button>
   <button data-tab="help" type="button">使用說明</button>
 </nav>
 <main>
@@ -85,6 +86,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   <section id="tab-batches" class="sec on"></section>
   <section id="tab-settings" class="sec"></section>
   <section id="tab-news" class="sec"></section>
+  <section id="tab-pages" class="sec"></section>
   <section id="tab-help" class="sec"></section>
 </main>
 
@@ -108,12 +110,13 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   /* ---------- 與後台溝通 ---------- */
   function call(name, a1) {
-    var map = { adminGetState: ['GET', 'state'], adminSaveBatch: ['POST', 'batch'], adminDeleteBatch: ['POST', 'batch-delete'], adminSaveYears: ['POST', 'years'], adminSaveForms: ['POST', 'forms'], adminSaveNews: ['POST', 'news'], adminImport: ['POST', 'import'], adminMode: ['POST', 'mode'], adminImageGc: ['POST', 'image-gc'] };
+    var map = { adminGetState: ['GET', 'state'], adminSaveBatch: ['POST', 'batch'], adminDeleteBatch: ['POST', 'batch-delete'], adminSaveYears: ['POST', 'years'], adminSaveForms: ['POST', 'forms'], adminSaveNews: ['POST', 'news'], adminImport: ['POST', 'import'], adminMode: ['POST', 'mode'], adminImageGc: ['POST', 'image-gc'], adminSavePage: ['POST', 'page'], adminResetPage: ['POST', 'page-reset'] };
     var m = map[name], body;
     if (name === 'adminSaveBatch') body = { row: a1.row || '', batch: a1 };
     else if (name === 'adminSaveYears') body = { years: a1 };
     else if (name === 'adminSaveForms') body = { forms: a1 };
     else if (name === 'adminSaveNews') body = { news: a1 };
+    else if (name === 'adminSavePage') body = { key: a1.key, page: a1.page };
     else body = a1 || {};
     return fetch('/api/admin/' + m[1], { method: m[0], credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: m[0] === 'POST' ? JSON.stringify(body) : undefined })
       .then(function (res) {
@@ -344,6 +347,84 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   /* ---------- 最新公告 ---------- */
   function anchorFor(link) { var p = LINK_PRESETS.filter(function (x) { return x[0] === link; })[0]; return p ? p[2] : ''; }
+
+  /* ---------- 網站內容（月子服務介紹、勞健保費率與級距） ---------- */
+  var PG = {}, PGKEY = 'service';
+  var BLOCK_NAMES = { banner: '大圖＋文字', card: '小卡片（可放按鈕）', gallery: '圖片集', notice: '提示框' };
+  function pgLoad() { PG = JSON.parse(JSON.stringify(S.pages || {})); }
+  function imgSrcOf(im) { return im ? (im.id ? '/api/img/' + im.id : (im.url || '')) : ''; }
+  function pgSync() {   // 把畫面上的輸入存回 PG
+    var pg = PG[PGKEY]; if (!pg) return;
+    var t = $('pgTitle'); if (t) pg.title = t.value;
+    document.querySelectorAll('#tab-pages [data-bi]').forEach(function (card) {
+      var b = pg.blocks[Number(card.dataset.bi)]; if (!b) return;
+      card.querySelectorAll('[data-pk]').forEach(function (el) { var k = el.dataset.pk; b[k] = el.type === 'checkbox' ? el.checked : el.value; });
+      card.querySelectorAll('[data-ik]').forEach(function (el) { var im = (b.images || [])[Number(el.dataset.ii)]; if (im) im[el.dataset.ik] = el.value; });
+    });
+  }
+  function thumb(im, w, h) { return '<img src="' + esc(imgSrcOf(im)) + '" alt="" style="width:' + w + 'px;height:' + h + 'px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;background:#f3f3f3">'; }
+  function renderPages() {
+    var pg = PG[PGKEY]; if (!pg) { $('tab-pages').innerHTML = ''; return; }
+    var h = '<div class="card"><h2>網站內容</h2><p class="hint">在這裡改網站上的文字與圖片。選擇要編輯的頁面，改完按最下面的「儲存這個頁面」，網站約 1 分鐘內更新。</p><div class="row">' +
+      Object.keys(PG).map(function (k) { return '<button type="button" class="' + (k === PGKEY ? 'primary' : '') + '" data-pgsel="' + k + '">' + esc(PG[k].label) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="card"><div class="row"><b>' + esc(pg.label) + '</b>' + (pg.saved ? '<span class="badge">已在後台編輯過</span>' : '<span class="badge">目前顯示網站原本的內容（儲存後才會改由後台控制）</span>') + '</div>' +
+      '<div style="margin-top:10px">' + field('頁面標題', '<input type="text" id="pgTitle" value="' + esc(pg.title) + '">') + '</div></div>';
+    pg.blocks.forEach(function (b, i) {
+      h += '<div class="newscard" data-bi="' + i + '"><div class="row"><b>' + (i + 1) + '. ' + esc(BLOCK_NAMES[b.type] || b.type) + '</b><span style="margin-left:auto" class="row" ><button type="button" class="small" data-bmove="' + i + ':-1"' + (i === 0 ? ' disabled' : '') + '>▲ 上移</button><button type="button" class="small" data-bmove="' + i + ':1"' + (i === pg.blocks.length - 1 ? ' disabled' : '') + '>▼ 下移</button><button type="button" class="small danger" data-bdel="' + i + '">刪除</button></span></div><div class="grid" style="margin-top:10px">' +
+        field(b.type === 'gallery' || b.type === 'notice' || b.type === 'card' || b.type === 'banner' ? '標題' : '', '<input type="text" data-pk="title" value="' + esc(b.title || '') + '">');
+      if (b.type === 'gallery') h += field('說明文字（標題下方的小字，可留空）', '<input type="text" data-pk="hint" value="' + esc(b.hint || '') + '">') + '</div><label style="display:block;margin-top:8px"><input type="checkbox" data-pk="wide"' + (b.wide ? ' checked' : '') + '> 寬圖模式（適合很寬的表格圖片，手機可左右滑動）</label>';
+      else h += '</div>' + '<div style="margin-top:10px">' + field('內文（換行會照樣顯示）', '<textarea data-pk="text" rows="4">' + esc(b.text || '') + '</textarea>') + '</div>';
+      if (b.type === 'banner') {
+        h += '<div style="margin-top:10px"><label class="f">大圖</label><div class="row" style="align-items:flex-start;gap:12px">' + (b.image ? '<div>' + thumb(b.image, 160, 90) + '</div>' : '<span class="hint">還沒有圖片</span>') +
+          '<div><button type="button" class="small" data-bimg="' + i + '">' + (b.image ? '更換圖片' : '＋ 上傳圖片') + '</button>' + (b.image ? ' <button type="button" class="small danger" data-bimgdel="' + i + '">移除圖片</button>' : '') + '<input type="file" accept="image/jpeg,image/png,image/webp" style="display:none" data-bfile="' + i + '"></div></div></div>';
+      }
+      if (b.type === 'card') {
+        h += '<div class="grid" style="margin-top:10px">' + field('按鈕文字（不要按鈕就留空）', '<input type="text" data-pk="buttonText" value="' + esc(b.buttonText || '') + '">') + field('按鈕連結', '<input type="text" data-pk="buttonUrl" value="' + esc(b.buttonUrl || '') + '">', '外部網站要 https:// 開頭；站內頁面寫 /service-apply 這種路徑') + '</div>' +
+          (b.formCode === 'service' ? '<div class="hint">這個按鈕會跟著「年度與表單」裡的「月子服務需求登記」開關走：關閉時自動改成 LINE。</div>' : '');
+      }
+      if (b.type === 'gallery') {
+        h += '<div style="margin-top:10px"><label class="f">圖片（可多張，點圖可在網站放大；最多 12 張）</label><div class="row" style="align-items:flex-start;gap:14px">' +
+          (b.images || []).map(function (im, k) {
+            return '<div style="width:190px">' + thumb(im, 190, 120) + '<input type="text" data-ik="caption" data-ii="' + k + '" placeholder="圖片下方的文字（可留空）" value="' + esc(im.caption || '') + '" style="margin-top:6px"><input type="text" data-ik="alt" data-ii="' + k + '" placeholder="圖片文字說明（給視障朋友，可留空）" value="' + esc(im.alt || '') + '" style="margin-top:4px">' +
+              '<div class="row" style="gap:4px;margin-top:4px;flex-wrap:nowrap"><button type="button" class="small" data-gmove="' + i + ':' + k + '"' + (k === 0 ? ' disabled' : '') + '>◀</button><button type="button" class="small danger" data-gdel="' + i + ':' + k + '">移除</button></div></div>';
+          }).join('') +
+          '<div><button type="button" class="small" data-gadd="' + i + '"' + ((b.images || []).length >= 12 ? ' disabled' : '') + '>＋ 上傳圖片</button><input type="file" multiple accept="image/jpeg,image/png,image/webp" style="display:none" data-gfile="' + i + '"></div></div></div>';
+      }
+      h += '</div>';
+    });
+    h += '<div class="card"><div class="row"><b>新增區塊：</b>' + Object.keys(BLOCK_NAMES).map(function (t) { return '<button type="button" class="small" data-badd="' + t + '">＋ ' + esc(BLOCK_NAMES[t]) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="card"><div class="row"><button class="primary" id="btnPgSave" type="button">儲存這個頁面</button>' + (pg.saved ? '<button type="button" class="danger" id="btnPgReset">還原成網站原本的內容</button>' : '') + '<a class="btn small" style="text-decoration:none;margin-left:auto" target="_blank" rel="noopener" href="' + (PGKEY === 'service' ? '/service' : '/rates') + '">開啟網站上的這個頁面</a></div></div>';
+    $('tab-pages').innerHTML = h;
+    var T = $('tab-pages');
+    T.querySelectorAll('[data-pgsel]').forEach(function (b) { b.onclick = function () { pgSync(); PGKEY = b.dataset.pgsel; renderPages(); }; });
+    T.querySelectorAll('[data-bmove]').forEach(function (b) { b.onclick = function () { pgSync(); var p = b.dataset.bmove.split(':').map(Number), a = PG[PGKEY].blocks; a.splice(p[0] + p[1], 0, a.splice(p[0], 1)[0]); renderPages(); }; });
+    T.querySelectorAll('[data-bdel]').forEach(function (b) { b.onclick = async function () { if (!(await askConfirm('確定刪除這個區塊？（按「儲存這個頁面」後才會真的生效）', '刪除'))) return; pgSync(); PG[PGKEY].blocks.splice(Number(b.dataset.bdel), 1); renderPages(); }; });
+    T.querySelectorAll('[data-badd]').forEach(function (b) { b.onclick = function () { pgSync(); var t = b.dataset.badd, nb = { type: t, title: '', text: '' }; if (t === 'gallery') { nb.hint = ''; nb.images = []; delete nb.text; } PG[PGKEY].blocks.push(nb); renderPages(); }; });
+    T.querySelectorAll('[data-bimg]').forEach(function (b) { b.onclick = function () { T.querySelector('[data-bfile="' + b.dataset.bimg + '"]').click(); }; });
+    T.querySelectorAll('[data-bfile]').forEach(function (inp) { inp.onchange = async function () { var f = inp.files[0]; if (!f) return; pgSync(); try { toast('上傳中…'); var r = await uploadImage(f); PG[PGKEY].blocks[Number(inp.dataset.bfile)].image = { id: r.id, alt: '', caption: '' }; toast('圖片已上傳，記得按「儲存這個頁面」'); } catch (e) { toast(e.message, true); } renderPages(); }; });
+    T.querySelectorAll('[data-bimgdel]').forEach(function (b) { b.onclick = function () { pgSync(); delete PG[PGKEY].blocks[Number(b.dataset.bimgdel)].image; renderPages(); }; });
+    T.querySelectorAll('[data-gadd]').forEach(function (b) { b.onclick = function () { T.querySelector('[data-gfile="' + b.dataset.gadd + '"]').click(); }; });
+    T.querySelectorAll('[data-gfile]').forEach(function (inp) {
+      inp.onchange = async function () {
+        var files = Array.prototype.slice.call(inp.files || []); if (!files.length) return; pgSync();
+        var b = PG[PGKEY].blocks[Number(inp.dataset.gfile)]; b.images = b.images || [];
+        for (var f = 0; f < files.length && b.images.length < 12; f++) { try { toast('上傳中（' + (f + 1) + '/' + files.length + '）…'); var r = await uploadImage(files[f]); b.images.push({ id: r.id, alt: '', caption: '' }); } catch (e) { toast(files[f].name + '：' + e.message, true); break; } }
+        toast('圖片已上傳，記得按「儲存這個頁面」'); renderPages();
+      };
+    });
+    T.querySelectorAll('[data-gdel]').forEach(function (b) { b.onclick = function () { var p = b.dataset.gdel.split(':').map(Number); pgSync(); PG[PGKEY].blocks[p[0]].images.splice(p[1], 1); renderPages(); }; });
+    T.querySelectorAll('[data-gmove]').forEach(function (b) { b.onclick = function () { var p = b.dataset.gmove.split(':').map(Number); pgSync(); var a = PG[PGKEY].blocks[p[0]].images; a.splice(p[1] - 1, 0, a.splice(p[1], 1)[0]); renderPages(); }; });
+    $('btnPgSave').onclick = async function () {
+      pgSync(); var page = JSON.parse(JSON.stringify(PG[PGKEY]));
+      var st = await act(this, function () { return call('adminSavePage', { key: PGKEY, page: page }); }, '已儲存，網站約 1 分鐘內更新');
+      if (st) { S = st; markSaved('網站內容：' + PG[PGKEY].label, ['共 ' + page.blocks.length + ' 個區塊']); pgLoad(); renderPages(); renderSaved(); renderNews(); }
+    };
+    if ($('btnPgReset')) $('btnPgReset').onclick = async function () {
+      if (!(await askConfirm('會放棄後台編輯的內容，網站恢復成原本寫在網頁裡的版本。確定嗎？', '還原'))) return;
+      var st = await act(this, function () { return call('adminResetPage', { key: PGKEY }); }, '已還原'); if (st) { S = st; pgLoad(); renderPages(); }
+    };
+  }
+
   function imgUsageText() {
     var u = S && S.images; if (!u) return '';
     var mb = (u.bytes / 1048576).toFixed(1);
@@ -487,7 +568,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     renderBatches(); renderSettings(); renderHelp(); renderMode(); renderSaved();
     if (!S.initialized) { $('tab-batches').insertAdjacentHTML('afterbegin', '<div class="card" style="border-color:var(--brand)"><h2>第一次使用：匯入現有設定</h2><p class="hint">目前還沒有設定。按下按鈕，會把 Google 試算表上現有的課程梯次、年度、表單開關、公告複製過來（只需要做一次）。</p><button class="primary" id="btnImport" type="button">從試算表匯入</button></div>'); $('btnImport').onclick = async function () { var st = await act(this, function () { return call('adminImport', {}); }, '已匯入'); if (st) { S = st; NEWS = JSON.parse(JSON.stringify(S.news || [])); renderAll(); } }; }
     if (!NEWS.length || !document.querySelector('#tab-news [data-n]')) { NEWS = JSON.parse(JSON.stringify(S.news || [])); }
-    renderNews();
+    renderNews(); pgLoad(); renderPages();
   }
 
   async function load() {

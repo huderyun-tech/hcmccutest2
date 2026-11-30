@@ -94,6 +94,7 @@ export function publicPayload(config, countsDoc, nowMs) {
     return item;
   });
   if ((config.news || []).length) out.news = news;
+  const pg = publicPages(config); if (Object.keys(pg).length) out.pages = pg;
   return out;
 }
 
@@ -120,7 +121,7 @@ export function adminView(config, countsDoc, nowMs) {
     return { code, name: FORM_NAMES[code], open: f.open !== false, title: f.title || '', message: f.message || '', linkText: f.linkText || '', linkUrl: f.linkUrl || '' };
   });
   return {
-    ok: true, courseLabels: COURSE_LABELS, batches, years, forms, news: (config.news || []).map(n => ({ ...n, show: n.show !== false })),
+    ok: true, courseLabels: COURSE_LABELS, pages: adminPages(config), batches, years, forms, news: (config.news || []).map(n => ({ ...n, show: n.show !== false })),
     initialized: (config.batches || []).length > 0,
     codeCounts: counts,   // 試算表裡每個梯次代碼目前的報名人數（含已不在設定中的舊代碼）
     sheetUrl: (countsDoc && countsDoc.spreadsheetUrl) || '', sheetGids: (countsDoc && countsDoc.sheets) || {},
@@ -203,6 +204,114 @@ export function normalizeNews(list) {
     if (link) { item.link = link; if (n.linkText) item.linkText = String(n.linkText).trim(); if (n.anchor) item.anchor = String(n.anchor).trim(); }
     return item;
   });
+}
+
+
+/* ============================== 網站內容頁面（月子服務介紹、勞健保費率與級距） ==============================
+   每個頁面是由「區塊」組成：
+   banner  = 大圖＋標題＋文字      card = 小卡片（標題、文字、可選按鈕；連續的卡片會並排）
+   gallery = 圖片集（標題、說明、多張圖＋圖說，點圖可放大）      notice = 提示框（標題、文字）
+   圖片可以是後台上傳的（id）或網站原有的檔案／外部網址（url）。 */
+export const PAGE_LABELS = { service: '月子服務介紹', rates: '勞健保費率與薪資級距' };
+export const PAGE_KEYS = Object.keys(PAGE_LABELS);
+const BLOCK_TYPES = ['banner', 'card', 'gallery', 'notice'];
+
+export const DEFAULT_PAGES = {
+  service: {
+    title: '月子照顧與服務介紹專區',
+    blocks: [
+      { type: 'banner', title: '專業母嬰照護與到宅坐月子服務', image: { url: 'https://images.unsplash.com/photo-1555252333-9f8e92e65df9?w=1000&auto=format&fit=crop', alt: '月子服務照護示意圖' },
+        text: '本會月子照顧服務人員均具備勞動部技術士證照或專業培訓結業認證。我們提供專業的產婦產後膳食料理調理、新生兒黃疸觀察、臍帶護理、沐浴與親職指導等全方位到宅照護服務，讓新手媽媽在舒適的家中安心度過月子期。' },
+      { type: 'card', title: '新竹市市民月子服務媒合', text: '配合新竹市政府政策，符合條件之設籍市民可申請產後到宅坐月子服務補助與專業媒合服務。', buttonText: '前往新竹市媒合平台 ➔', buttonUrl: 'https://hsinchu-nanny.hccg.gov.tw/home' },
+      { type: 'card', title: '跨縣市／非新竹市民媒合', text: '提供非新竹市市民或鄰近縣市家庭客製化月子服務需求登記與資深月嫂媒合服務。', buttonText: '填寫月子服務需求登記 ➔', buttonUrl: '/service-apply', formCode: 'service' },
+      { type: 'gallery', title: '新竹市到宅坐月子服務媒合：申請資格與流程', hint: '以下資訊適用於新竹市市民媒合平台，點選圖片可放大查看。',
+        images: [
+          { url: 'images/service-eligibility.jpg', caption: '① 申請資格與補助時數', alt: '申請資格：產婦懷孕4個月至產後1個月內。實際居住於本市的一般家庭最高補助40小時、設籍本市並符合原住民身分最高補助80小時、設籍本市並符合弱勢家庭產婦最高補助120小時，超過免費時數以自費申請，每小時300元。' },
+          { url: 'images/service-process.jpg', caption: '② 服務媒合申請流程', alt: '服務媒合申請流程共九步：從平台填寫媒合資料、檢附文件、平臺審核、成立訂單群組、媒合服務人員、雙方聯繫與確認、簽訂契約、開始服務、結案。' }
+        ] }
+    ]
+  },
+  rates: {
+    title: '最新勞健保費率與薪資級距資訊',
+    blocks: [
+      { type: 'notice', title: '📢 每年度政府薪資級距與費率調整公告', text: '本區塊提供工會人員隨時張貼與更新每年度最新勞保、健保投保薪資分級表及相關費率異動資訊。' },
+      { type: 'gallery', wide: true, title: '115年度 會員負擔保險費金額表（自115年1月1日起適用）', hint: '手機瀏覽可左右滑動表格，或點選圖片放大查看。',
+        images: [{ url: 'images/labor-health-fee-table-115.jpg', caption: '', alt: '新竹市月子照顧服務人員職業工會被保險人（會員）負擔保險費金額表，自115年1月1日起適用，列出勞保、健保投保級距與個人應負擔的勞保費、健保費、月費、互助金及每月與每季應繳總額。' }] }
+    ]
+  }
+};
+
+const okUrl = u => /^(https:\/\/|images\/|\/[A-Za-z0-9\-\/]*$)/i.test(u);
+function cleanImage(im, where) {
+  if (!im) return null;
+  const out = {};
+  const id = String(im.id || '').trim(), url = String(im.url || '').trim();
+  if (id) { if (!/^[a-f0-9]{16}$/.test(id)) throw new Error(where + '的圖片代碼不正確，請重新上傳'); out.id = id; }
+  else if (url) { if (!okUrl(url)) throw new Error(where + '的圖片網址要是 https:// 開頭，或網站內的 images/檔名'); out.url = url.slice(0, 500); }
+  else return null;
+  out.alt = String(im.alt || '').trim().slice(0, 500);
+  out.caption = String(im.caption || '').trim().slice(0, 200);
+  return out;
+}
+export function normalizePage(input, key) {
+  const label = PAGE_LABELS[key]; if (!label) throw new Error('不支援的頁面');
+  input = input || {};
+  const title = String(input.title || '').trim().slice(0, 100);
+  if (!title) throw new Error('請填寫頁面標題');
+  const list = Array.isArray(input.blocks) ? input.blocks : [];
+  if (list.length > 30) throw new Error('一個頁面最多 30 個區塊');
+  const blocks = list.map((b, i) => {
+    const type = b && b.type; if (BLOCK_TYPES.indexOf(type) < 0) throw new Error(`第 ${i + 1} 個區塊的類型不正確`);
+    const where = `第 ${i + 1} 個區塊`;
+    const o = { type, title: String(b.title || '').trim().slice(0, 150) };
+    if (type !== 'gallery') o.text = String(b.text || '').slice(0, 5000);
+    if (type === 'banner') { const im = cleanImage(b.image, where); if (im) o.image = im; }
+    if (type === 'card') {
+      const bt = String(b.buttonText || '').trim().slice(0, 60), bu = String(b.buttonUrl || '').trim().slice(0, 500);
+      if (bu && !okUrl(bu)) throw new Error(`${where}的按鈕連結要是 https:// 開頭，或站內路徑（例如 /service-apply）`);
+      if (bt && bu) { o.buttonText = bt; o.buttonUrl = bu; }
+      if (b.formCode === 'service' && bu === '/service-apply') o.formCode = 'service';     // 跟著「月子服務需求登記」開關走（關閉時自動改成 LINE 提示）
+    }
+    if (type === 'gallery') {
+      o.hint = String(b.hint || '').trim().slice(0, 300); o.wide = !!b.wide;
+      const imgs = (Array.isArray(b.images) ? b.images : []).slice(0, 12).map(x => cleanImage(x, where)).filter(Boolean);
+      o.images = imgs;
+    }
+    if (!o.title && !o.text && !(o.image) && !(o.images && o.images.length)) throw new Error(`${where}是空的，請填內容或刪除這個區塊`);
+    return o;
+  });
+  return { title, blocks, updatedAt: new Date().toISOString() };
+}
+export function pageImageIds(config) {
+  const ids = [];
+  Object.keys(config.pages || {}).forEach(k => ((config.pages[k] || {}).blocks || []).forEach(b => {
+    if (b.image && b.image.id) ids.push(b.image.id);
+    (b.images || []).forEach(im => { if (im.id) ids.push(im.id); });
+  }));
+  return ids;
+}
+const imgSrc = im => (im.id ? '/api/img/' + im.id : im.url);
+export function publicPages(config) {
+  const out = {};
+  Object.keys(config.pages || {}).forEach(k => {
+    const pg = config.pages[k]; if (!pg || PAGE_KEYS.indexOf(k) < 0) return;
+    out[k] = { title: pg.title, blocks: (pg.blocks || []).map(b => {
+      const o = { ...b };
+      if (b.image) o.image = { src: imgSrc(b.image), alt: b.image.alt || b.title || '' };
+      if (b.images) o.images = b.images.map(im => ({ src: imgSrc(im), alt: im.alt || im.caption || b.title || '', caption: im.caption || '' }));
+      return o;
+    }) };
+  });
+  return out;
+}
+export function adminPages(config) {
+  const out = {};
+  PAGE_KEYS.forEach(k => {
+    const saved = (config.pages || {})[k];
+    const base = saved || DEFAULT_PAGES[k];
+    out[k] = { label: PAGE_LABELS[k], saved: !!saved, updatedAt: (saved && saved.updatedAt) || '', title: base.title, blocks: JSON.parse(JSON.stringify(base.blocks)) };
+  });
+  return out;
 }
 
 /* ---------- 把 Apps Script 原本公開的梯次資料（?action=batches）轉成新設定，用於第一次匯入 ---------- */

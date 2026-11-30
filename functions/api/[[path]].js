@@ -86,7 +86,7 @@ async function handleSubmit(context) {
 
 /* ====================== 新版：設定存在 Cloudflare KV ====================== */
 
-import { publicPayload, adminView, normalizeBatchInput, normalizeYears, normalizeForms, normalizeNews, configFromLegacy, emptyConfig, computeBatch } from '../_lib/core.js';
+import { publicPayload, adminView, normalizeBatchInput, normalizeYears, normalizeForms, normalizeNews, normalizePage, pageImageIds, PAGE_KEYS, configFromLegacy, emptyConfig, computeBatch } from '../_lib/core.js';
 import { requireAdmin, verifySigned, hmacHex } from '../_lib/auth.js';
 
 const KV_CONFIG = 'config', KV_COUNTS = 'counts';
@@ -237,9 +237,10 @@ async function handleImageGet(context, id) {
   const type = (r.metadata && r.metadata.type) || 'image/jpeg';
   return new Response(r.value, { status: 200, headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
 }
-function newsImageIds(news) {
+function usedImageIds(cfg) {                                    // 公告和網站內容頁面正在使用的圖片
   const set = new Set();
-  (news || []).forEach(n => (n.images || []).forEach(i => set.add(i)));
+  ((cfg && cfg.news) || []).forEach(n => (n.images || []).forEach(i => set.add(i)));
+  pageImageIds(cfg || {}).forEach(i => set.add(i));
   return set;
 }
 async function imageUsage(env) {
@@ -331,17 +332,26 @@ async function handleAdmin(context, path) {
     } else if (sub === 'forms') {
       cfg.forms = normalizeForms(input.forms, cfg.forms);
     } else if (sub === 'image-gc') {                           // 清除沒有被任何公告使用的圖片
-      const used = newsImageIds(cfg.news); let removed = 0, cursor;
+      const used = usedImageIds(cfg); let removed = 0, cursor;
       do {
         const l = await kv(env).list({ prefix: 'img:', cursor });
         for (const k of (l.keys || [])) { const id = k.name.slice(4); if (!used.has(id)) { await kv(env).delete(k.name); removed++; } }
         cursor = l.list_complete ? null : l.cursor;
       } while (cursor);
       return ok({ ...av(env, cfg, counts, now), email: auth.email, mode: await getMode(env, 1), images: await imageUsage(env), removed });
+    } else if (sub === 'page' || sub === 'page-reset') {        // 儲存／還原「網站內容」頁面
+      const key = String(input.key || '');
+      if (PAGE_KEYS.indexOf(key) < 0) return fail('不支援的頁面');
+      const before = usedImageIds(cfg);
+      cfg.pages = { ...(cfg.pages || {}) };
+      if (sub === 'page') cfg.pages[key] = normalizePage(input.page, key); else delete cfg.pages[key];
+      const after = usedImageIds(cfg);
+      await putDoc(env, KV_CONFIG, stamp(cfg, auth.email));
+      await deleteImages(env, [...before].filter(id => !after.has(id)));
     } else if (sub === 'news') {
-      const before = newsImageIds(cfg.news);
+      const before = usedImageIds(cfg);
       cfg.news = normalizeNews(input.news);
-      const after = newsImageIds(cfg.news);
+      const after = usedImageIds(cfg);
       await putDoc(env, KV_CONFIG, stamp(cfg, auth.email));
       await deleteImages(env, [...before].filter(id => !after.has(id)));     // 公告移除的圖片一併刪掉
     } else if (sub === 'import') {

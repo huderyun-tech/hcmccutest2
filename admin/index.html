@@ -192,15 +192,19 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     var html = '<div class="card"><div class="row"><div><h2>課程梯次與名額</h2><p class="hint">改完按「儲存」，網站約 1 分鐘內更新（有人報名時人數會立刻更新）。「正取」是已報名人數／總名額，額滿後可開放候補。要看名單、取消報名（「是否取消」選「是」，名額約 1 分鐘內釋出）、候補轉正取、寫備註，請按各課程旁的「開啟試算表分頁」。' + (S.countsAt ? '<br>人數最後同步：' + esc(S.countsAt.replace('T', ' ').slice(0, 19)) + '（UTC）' : '<br><b style="color:var(--bad)">尚未收到試算表的同步資料，請完成使用說明裡的「啟用名額同步」。</b>') + '</p></div><button class="primary" id="btnAdd" type="button" style="margin-left:auto">＋ 新增梯次</button></div></div>';
     COURSES.forEach(function (c) {
       var list = S.batches.filter(function (b) { return b.course === c; });
-      html += '<div class="coursehead">' + esc(cname(c)) + (sheetTabUrl(c) ? '　<a class="btn small" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(sheetTabUrl(c)) + '">開啟試算表分頁</a>' : '') + '</div><div class="card" style="padding:10px 14px"><div class="row"><label class="f" style="margin:0"><b>課程費用</b>（這個課程所有梯次共用）</label><input type="text" class="feeinput" data-feecourse="' + c + '" value="' + esc((S.fees || {})[c] || '') + '" placeholder="例如 9500" style="width:130px"><button class="small" type="button" data-feesave="' + c + '">儲存費用</button><label class="switch" style="margin-left:6px"><input type="checkbox" data-feeclear="' + c + '" checked> 同時清除各梯次單獨填的費用</label></div></div><div class="card tablewrap"><table><thead><tr><th>梯次</th><th>報名期間</th><th>費用</th><th>正取（已報／總名額）</th><th>候補（已報／名額）</th><th>狀態</th><th></th></tr></thead><tbody>';
+      html += '<div class="coursehead">' + esc(cname(c)) + (sheetTabUrl(c) ? '　<a class="btn small" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(sheetTabUrl(c)) + '">開啟試算表分頁</a>' : '') + '</div><div class="card" style="padding:10px 14px"><div class="row"><label class="f" style="margin:0"><b>課程費用</b>（這個課程所有梯次共用）</label><input type="text" class="feeinput" data-feecourse="' + c + '" value="' + esc((S.fees || {})[c] || '') + '" placeholder="例如 9500" style="width:130px"><button class="small" type="button" data-feesave="' + c + '">儲存費用</button><label class="switch" style="margin-left:6px"><input type="checkbox" data-feeclear="' + c + '" checked> 同時清除各梯次單獨填的費用</label></div></div><div class="card tablewrap"><table><thead><tr><th>梯次</th><th>報名期間</th><th>課程資訊</th><th>正取</th><th>候補</th><th>狀態</th><th></th></tr></thead><tbody>';
       if (!list.length) html += '<tr><td colspan="7" style="color:var(--sub)">目前沒有梯次</td></tr>';
       list.forEach(function (b) {
-        html += '<tr data-rowkey="' + esc(b.row) + '"><td><b>' + esc(b.id) + '</b><br><span style="color:var(--sub);font-size:13px">' + esc(b.name) + '</span></td>' +
-          '<td class="num" style="font-size:13px">' + esc(b.regStart || '即日起') + '<br>～ ' + esc(b.regEnd || '—') + '<br><label style="font-size:12px;color:var(--sub)">改截止日 <input type="date" class="il" data-f="endDate" value="' + esc(splitDt(b.regEnd).d) + '" style="width:140px;padding:4px 6px"></label></td>' +
-          '<td class="num"><input type="text" class="il" data-f="fee" value="' + esc(b.fee) + '" placeholder="' + esc((S.fees || {})[c] || '費用') + '" style="width:96px;padding:4px 8px" title="留空＝沿用課程費用；只有這梯次金額不同才填">' + (b.fee ? '<br><span style="color:var(--sub);font-size:12px">（此梯次單獨設定）</span>' : '') + '</td>' +
-          '<td class="num">' + ((b.totalQuota === '' && b.quota !== '') ? esc(quotaText(b)) : (b.enrolled || 0) + ' / <input type="number" min="0" class="il" data-f="total" value="' + esc(b.totalQuota) + '" placeholder="不限" style="width:76px;padding:4px 8px">') + '</td>' +
-          '<td class="num">' + (b.waitlistCount || 0) + ' / <input type="number" min="0" class="il" data-f="wait" value="' + esc(b.waitlistQuota) + '" placeholder="不開放" style="width:76px;padding:4px 8px"></td>' +
-          '<td>' + statusBadge(b) + '</td>' +
+        var ex = {gov: [['examDate', '徵選日'], ['period', '訓練期間']], self: [['period', '訓練期間']], skill: [['dates', '上課日期']], maternity: [['dates', '上課日期']], massage: [['dateText', '上課日期']]}[c] || [];
+        function il(f, v, w, ph, type) { return '<input type="' + (type || 'text') + '" class="il" data-f="' + f + '" data-orig="' + esc(v) + '" value="' + esc(v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' style="width:' + w + ';padding:4px 8px">'; }
+        function dtv(x) { return String(x || '').replace(' ', 'T').slice(0, 16); }
+        html += '<tr data-rowkey="' + esc(b.row) + '">' +
+          '<td style="min-width:200px"><div style="font-size:11px;color:var(--sub)">序號（代碼）</div>' + il('id', b.id, '150px') + '<div style="font-size:11px;color:var(--sub);margin-top:4px">名稱</div>' + il('name', b.name, '100%') + '</td>' +
+          '<td class="num" style="font-size:12px;color:var(--sub)">報名開始（空白＝即日起）<br>' + il('regStart', dtv(b.regStart), '175px', '', 'datetime-local') + '<br>報名截止（空白＝不設）<br>' + il('regEnd', dtv(b.regEnd), '175px', '', 'datetime-local') + '</td>' +
+          '<td style="font-size:12px;color:var(--sub);min-width:130px">' + (ex.length ? ex.map(function (x) { return x[1] + '<br>' + il(x[0], b[x[0]], '150px') + '<br>'; }).join('') : '—') + '</td>' +
+          '<td class="num" style="font-size:12px;color:var(--sub)">正取<br>' + ((b.totalQuota === '' && b.quota !== '') ? esc(quotaText(b)) : (b.enrolled || 0) + ' / ' + il('total', b.totalQuota, '70px', '不限', 'number')) + '</td>' +
+          '<td class="num" style="font-size:12px;color:var(--sub)">候補<br>' + (b.waitlistCount || 0) + ' / ' + il('wait', b.waitlistQuota, '70px', '不開放', 'number') + '</td>' +
+          '<td class="num"><label style="font-size:13px;cursor:pointer"><input type="checkbox" class="il" data-f="closed" data-orig="' + (b.forceClosed ? '1' : '0') + '"' + (b.forceClosed ? ' checked' : '') + ' style="width:auto"> 手動結束報名</label><br>' + statusBadge(b) + '</td>' +
           '<td class="num"><button class="small primary" data-rowsave="' + esc(b.row) + '" type="button" style="display:none">儲存</button> <button class="small" data-edit="' + esc(b.row) + '" type="button">編輯</button> <button class="small" data-copy="' + esc(b.row) + '" type="button" title="用這個梯次的設定建立下一期">複製</button></td></tr>';
       });
       html += '</tbody></table></div>';
@@ -330,24 +334,18 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   /* ---------- 列表內直接修改（費用、總名額、候補名額、截止日） ---------- */
   function rowOf(el) { return el.closest('tr[data-rowkey]'); }
   function batchByRow(row) { return S.batches.filter(function (x) { return String(x.row) === String(row); })[0]; }
-  function inlineVals(tr) {
-    var g = function (f) { var i = tr.querySelector('[data-f="' + f + '"]'); return i ? i.value.trim() : null; };
-    return { fee: g('fee'), total: g('total'), wait: g('wait'), endDate: g('endDate') };
-  }
+  function curVal(i) { return i.type === 'checkbox' ? (i.checked ? '1' : '0') : i.value.trim(); }
   function isDirty(tr) {
-    var b = batchByRow(tr.dataset.rowkey); if (!b) return false; var v = inlineVals(tr);
-    return (v.fee !== null && v.fee !== String(b.fee || '')) || (v.total !== null && v.total !== String(b.totalQuota === undefined ? '' : b.totalQuota)) ||
-      (v.wait !== null && v.wait !== String(b.waitlistQuota === undefined ? '' : b.waitlistQuota)) || (v.endDate !== null && v.endDate !== splitDt(b.regEnd).d);
+    return Array.prototype.some.call(tr.querySelectorAll('.il'), function (i) { return curVal(i) !== String(i.dataset.orig == null ? '' : i.dataset.orig).trim(); });
   }
   function inlinePayload(tr) {
-    var b = batchByRow(tr.dataset.rowkey), v = inlineVals(tr), sv = splitDt(b.regEnd);
-    var fee = v.fee, courseFee = String((S.fees || {})[b.course] || '');
-    if (fee === courseFee) fee = '';
-    var regEnd = b.regEnd;
-    if (v.endDate !== sv.d) regEnd = v.endDate ? v.endDate + ' ' + (sv.h || '23') + ':' + (sv.m || '59') : '';
-    return { row: b.row, course: b.course, id: b.id, name: b.name, shortLabel: b.shortLabel, period: b.period, dates: b.dates, dateText: b.dateText, examDate: b.examDate,
-      fee: fee, regStart: b.regStart, regEnd: regEnd, totalQuota: v.total === null ? b.totalQuota : v.total, waitlistQuota: v.wait === null ? b.waitlistQuota : v.wait,
-      quota: b.autoQuota ? '' : b.quota, forceClosed: b.forceClosed, closedReason: b.closedReason, show: b.show };
+    var b = batchByRow(tr.dataset.rowkey);
+    var g = function (f, d) { var i = tr.querySelector('[data-f="' + f + '"]'); return i ? i.value.trim() : d; };
+    var dt = function (f, d) { var i = tr.querySelector('[data-f="' + f + '"]'); return i ? i.value.replace('T', ' ') : d; };
+    var cl = tr.querySelector('[data-f="closed"]');
+    return { row: b.row, course: b.course, id: g('id', b.id), name: g('name', b.name), shortLabel: b.shortLabel, period: g('period', b.period), dates: g('dates', b.dates), dateText: g('dateText', b.dateText), examDate: g('examDate', b.examDate),
+      fee: b.fee, regStart: dt('regStart', b.regStart), regEnd: dt('regEnd', b.regEnd), totalQuota: g('total', b.totalQuota), waitlistQuota: g('wait', b.waitlistQuota),
+      quota: b.autoQuota ? '' : b.quota, forceClosed: cl ? cl.checked : b.forceClosed, closedReason: b.closedReason, show: b.show };
   }
   function bindInlineEdit() {
     var T = $('tab-batches');
@@ -369,12 +367,15 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
         var tr = trs[k], pl = inlinePayload(tr);
         var bad = (pl.totalQuota !== '' && !/^\d+$/.test(String(pl.totalQuota))) || (pl.waitlistQuota !== '' && !/^\d+$/.test(String(pl.waitlistQuota)));
         if (bad) { toast('「' + pl.id + '」的名額請填整數（0 以上），不限就留空', true); return; }
+        if (!pl.id || !pl.name) { toast('梯次序號和名稱不能空白', true); return; }
+        var ob = batchByRow(tr.dataset.rowkey);
+        if (pl.id !== ob.id && ((ob.enrolled || 0) + (ob.waitlistCount || 0)) > 0 && !(await askConfirm('梯次代碼「' + ob.id + '」已有 ' + ob.enrolled + ' 位正取、' + ob.waitlistCount + ' 位候補。改成「' + pl.id + '」後，這些報名會留在試算表，但不再計入這個梯次。確定要改嗎？', '仍要更改'))) return;
         st = await act(btn, function () { return call('adminSaveBatch', pl); }, null);
         if (!st) { toast('「' + pl.id + '」儲存失敗，已停止；前面的已儲存', true); if (saved.length) { calcRefreshAfter(); } return; }
         S = st; saved.push(pl);
       }
       toast('已儲存 ' + saved.length + ' 個梯次，網站約 1 分鐘內更新');
-      markSaved('列表快速修改（' + saved.length + ' 個梯次）', saved.map(function (p) { return p.id + '：費用 ' + (p.fee || '沿用課程費用') + '｜總名額 ' + (p.totalQuota === '' ? '不限' : p.totalQuota) + '｜候補 ' + (p.waitlistQuota === '' ? '無' : p.waitlistQuota) + '｜截止 ' + (p.regEnd || '不設'); }));
+      markSaved('列表快速修改（' + saved.length + ' 個梯次）', saved.map(function (p) { return p.id + ' ' + p.name + '：總名額 ' + (p.totalQuota === '' ? '不限' : p.totalQuota) + '｜候補 ' + (p.waitlistQuota === '' ? '無' : p.waitlistQuota) + '｜報名 ' + (p.regStart || '即日起') + ' ～ ' + (p.regEnd || '不設截止') + (p.forceClosed ? '｜已手動結束報名' : ''); }));
       renderAll();
     }
     function calcRefreshAfter() { renderAll(); }

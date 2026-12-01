@@ -465,6 +465,7 @@ async function loadRemoteBatchesCore() {
             batchDebug.forms = data.forms;
             if (data.years && typeof applyCourseYears === 'function') applyCourseYears(data.years);   // 各課程年度：後台「年度設定」分頁
             if (data.pages && typeof applySitePages === 'function') applySitePages(data.pages);   // 網站內容：後台「網站內容」分頁（要先於表單開關，按鈕才會跟著開關）
+            if ('hero' in data && typeof applySiteHero === 'function') applySiteHero(data.hero);   // 首頁輪播：後台「首頁輪播」分頁
             if (data.calc && typeof applySiteCalc === 'function') applySiteCalc(data.calc);   // 勞健保試算：後台「勞健保試算」分頁
             if (data.forms && typeof applyFormSwitches === 'function') applyFormSwitches(data.forms); // 表單開關：後台「表單開關」分頁
             if (Array.isArray(data.news) && typeof applySiteNews === 'function') applySiteNews(data.news);   // 最新公告：後台「最新公告」分頁

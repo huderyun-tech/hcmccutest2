@@ -583,3 +583,23 @@ a[data-lightbox] { cursor: zoom-in; }
 .cardgrid > .infocard { display: flex; flex-direction: column; }
 .infocard-foot { margin-top: auto; padding-top: 4px; }
 .infocard.hl { background: #fff7f2 !important; border: 2px solid #f1c9b6; }
+
+
+/* ---------- 首頁輪播大圖 ---------- */
+.hero-carousel { background: #fdf3ee; }
+.hero-carousel[hidden] { display: none; }
+.hero-stage { position: relative; width: min(100%, 1680px, calc((100vh - 90px) * 16 / 9)); margin: 0 auto; aspect-ratio: 16 / 9; overflow: hidden; background: #fdf3ee; }
+.hero-carousel .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.hero-slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility .8s; display: block; }
+.hero-slide.on { opacity: 1; visibility: visible; z-index: 1; }
+.hero-slide img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
+a.hero-slide { cursor: pointer; }
+.hero-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.75); color: #8a4a2f; font-size: 28px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .25s, background .2s; display: flex; align-items: center; justify-content: center; padding: 0 0 4px; }
+.hero-arrow:hover, .hero-arrow:focus-visible { background: #fff; }
+.hero-arrow.prev { left: 14px; } .hero-arrow.next { right: 14px; }
+.hero-stage:hover .hero-arrow, .hero-arrow:focus-visible { opacity: 1; }
+.hero-dots { position: absolute; left: 0; right: 0; bottom: 12px; z-index: 3; display: flex; justify-content: center; gap: 8px; }
+.hero-dot { width: 10px; height: 10px; border-radius: 99px; border: 0; background: rgba(255,255,255,.7); box-shadow: 0 0 0 1px rgba(138,74,47,.25); cursor: pointer; padding: 0; transition: width .25s, background .25s; }
+.hero-dot.on { width: 26px; background: var(--brand, #d96b43); }
+@media (max-width: 768px) { .hero-arrow { display: none; } .hero-stage { width: 100%; } .hero-dots { bottom: 6px; } }
+@media (prefers-reduced-motion: reduce) { .hero-slide { transition: none; } }

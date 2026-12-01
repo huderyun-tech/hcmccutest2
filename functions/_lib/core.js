@@ -97,6 +97,8 @@ export function publicPayload(config, countsDoc, nowMs) {
   if ((config.news || []).length) out.news = news;
   const pg = publicPages(config); if (Object.keys(pg).length) out.pages = pg;
   if (config.calc) out.calc = config.calc;
+  out.hero = null;
+  if (config.hero && config.hero.enabled !== false && (config.hero.slides || []).length) out.hero = { interval: config.hero.interval || 5, slides: config.hero.slides.map(s => ({ src: '/api/img/' + s.id, alt: s.alt || '', link: s.link || '' })) };
   return out;
 }
 
@@ -123,7 +125,7 @@ export function adminView(config, countsDoc, nowMs) {
     return { code, name: FORM_NAMES[code], open: f.open !== false, title: f.title || '', message: f.message || '', linkText: f.linkText || '', linkUrl: f.linkUrl || '' };
   });
   return {
-    ok: true, courseLabels: COURSE_LABELS, pages: adminPages(config), calc: config.calc || DEFAULT_CALC, calcCustom: !!config.calc, fees: { ...(config.fees || {}) }, batches, years, forms, news: (config.news || []).map(n => ({ ...n, show: n.show !== false })),
+    ok: true, courseLabels: COURSE_LABELS, pages: adminPages(config), hero: config.hero || { enabled: true, interval: 5, slides: [] }, calc: config.calc || DEFAULT_CALC, calcCustom: !!config.calc, fees: { ...(config.fees || {}) }, batches, years, forms, news: (config.news || []).map(n => ({ ...n, show: n.show !== false })),
     initialized: (config.batches || []).length > 0,
     codeCounts: counts,   // 試算表裡每個梯次代碼目前的報名人數（含已不在設定中的舊代碼）
     sheetUrl: (countsDoc && countsDoc.spreadsheetUrl) || '', sheetGids: (countsDoc && countsDoc.sheets) || {},
@@ -216,6 +218,27 @@ export function normalizeCalc(input, current) {
     levels
   };
 }
+
+/* ---------- 首頁輪播圖 ---------- */
+export const HERO_MAX = 8;
+export function normalizeHero(input) {
+  const src = input || {};
+  const slides = [];
+  (Array.isArray(src.slides) ? src.slides : []).forEach((s, i) => {
+    const id = String((s && s.id) || '').trim();
+    if (!id) return;
+    if (!/^[a-f0-9]{16}$/.test(id)) throw new Error(`第 ${i + 1} 張圖片代碼不正確，請重新上傳`);
+    const link = String((s && s.link) || '').trim();
+    if (link && !okUrl(link)) throw new Error(`第 ${i + 1} 張的點擊連結要是 https:// 開頭，或站內路徑（例如 /apply）`);
+    slides.push({ id, alt: String((s && s.alt) || '').trim().slice(0, 200), link: link.slice(0, 500) });
+  });
+  if (slides.length > HERO_MAX) throw new Error(`首頁輪播最多 ${HERO_MAX} 張`);
+  let interval = Number(src.interval);
+  if (!isFinite(interval)) interval = 5;
+  interval = Math.min(15, Math.max(3, Math.round(interval)));
+  return { enabled: src.enabled !== false, interval, slides };
+}
+export function heroImageIds(config) { return ((config.hero && config.hero.slides) || []).map(s => s.id); }
 
 export function normalizeFees(map, current) {
   const fees = { ...(current || {}) };

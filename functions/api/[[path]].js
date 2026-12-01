@@ -86,7 +86,7 @@ async function handleSubmit(context) {
 
 /* ====================== 新版：設定存在 Cloudflare KV ====================== */
 
-import { publicPayload, adminView, normalizeBatchInput, normalizeYears, normalizeForms, normalizeNews, normalizeFees, normalizeCalc, normalizePage, pageImageIds, pageFileIds, PAGE_KEYS, configFromLegacy, emptyConfig, computeBatch } from '../_lib/core.js';
+import { publicPayload, adminView, normalizeBatchInput, normalizeYears, normalizeForms, normalizeNews, normalizeFees, normalizeCalc, normalizeHero, heroImageIds, normalizePage, pageImageIds, pageFileIds, PAGE_KEYS, configFromLegacy, emptyConfig, computeBatch } from '../_lib/core.js';
 import { requireAdmin, verifySigned, hmacHex } from '../_lib/auth.js';
 
 const KV_CONFIG = 'config', KV_COUNTS = 'counts';
@@ -241,6 +241,7 @@ function usedImageIds(cfg) {                                    // 公告和網�
   const set = new Set();
   ((cfg && cfg.news) || []).forEach(n => (n.images || []).forEach(i => set.add(i)));
   pageImageIds(cfg || {}).forEach(i => set.add(i));
+  heroImageIds(cfg || {}).forEach(i => set.add(i));
   return set;
 }
 async function imageUsage(env) {
@@ -385,6 +386,12 @@ async function handleAdmin(context, path) {
       await putDoc(env, KV_CONFIG, stamp(cfg, auth.email));
       await deleteImages(env, [...before].filter(id => !after.has(id)));
       await deleteFiles(env, [...beforeF].filter(id => !afterF.has(id)));
+    } else if (sub === 'hero') {                                 // 首頁輪播圖
+      const before = usedImageIds(cfg);
+      cfg.hero = normalizeHero(input.hero);
+      const after = usedImageIds(cfg);
+      await putDoc(env, KV_CONFIG, stamp(cfg, auth.email));
+      await deleteImages(env, [...before].filter(id => !after.has(id)));
     } else if (sub === 'news') {
       const before = usedImageIds(cfg);
       cfg.news = normalizeNews(input.news);

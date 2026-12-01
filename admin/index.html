@@ -76,6 +76,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   <button data-tab="batches" class="on" type="button">課程與名額</button>
   <button data-tab="settings" type="button">年度與表單</button>
   <button data-tab="news" type="button">最新公告</button>
+  <button data-tab="hero" type="button">首頁輪播</button>
   <button data-tab="pages" type="button">網站內容</button>
   <button data-tab="calc" type="button">勞健保試算</button>
   <button data-tab="help" type="button">使用說明</button>
@@ -87,6 +88,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   <section id="tab-batches" class="sec on"></section>
   <section id="tab-settings" class="sec"></section>
   <section id="tab-news" class="sec"></section>
+  <section id="tab-hero" class="sec"></section>
   <section id="tab-pages" class="sec"></section>
   <section id="tab-calc" class="sec"></section>
   <section id="tab-help" class="sec"></section>
@@ -112,7 +114,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
 
   /* ---------- 與後台溝通 ---------- */
   function call(name, a1) {
-    var map = { adminGetState: ['GET', 'state'], adminSaveBatch: ['POST', 'batch'], adminDeleteBatch: ['POST', 'batch-delete'], adminSaveYears: ['POST', 'years'], adminSaveFees: ['POST', 'fees'], adminSaveForms: ['POST', 'forms'], adminSaveNews: ['POST', 'news'], adminImport: ['POST', 'import'], adminMode: ['POST', 'mode'], adminImageGc: ['POST', 'image-gc'], adminSavePage: ['POST', 'page'], adminResetPage: ['POST', 'page-reset'], adminSaveCalc: ['POST', 'calc'], adminResetCalc: ['POST', 'calc-reset'] };
+    var map = { adminGetState: ['GET', 'state'], adminSaveBatch: ['POST', 'batch'], adminDeleteBatch: ['POST', 'batch-delete'], adminSaveYears: ['POST', 'years'], adminSaveFees: ['POST', 'fees'], adminSaveForms: ['POST', 'forms'], adminSaveNews: ['POST', 'news'], adminImport: ['POST', 'import'], adminMode: ['POST', 'mode'], adminImageGc: ['POST', 'image-gc'], adminSavePage: ['POST', 'page'], adminResetPage: ['POST', 'page-reset'], adminSaveCalc: ['POST', 'calc'], adminSaveHero: ['POST', 'hero'], adminResetCalc: ['POST', 'calc-reset'] };
     var m = map[name], body;
     if (name === 'adminSaveBatch') body = { row: a1.row || '', batch: a1 };
     else if (name === 'adminSaveYears') body = { years: a1 };
@@ -120,6 +122,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     else if (name === 'adminSaveForms') body = { forms: a1 };
     else if (name === 'adminSaveNews') body = { news: a1 };
     else if (name === 'adminSaveCalc') body = { calc: a1 };
+    else if (name === 'adminSaveHero') body = { hero: a1 };
     else if (name === 'adminSavePage') body = { key: a1.key, page: a1.page };
     else body = a1 || {};
     return fetch('/api/admin/' + m[1], { method: m[0], credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: m[0] === 'POST' ? JSON.stringify(body) : undefined })
@@ -393,6 +396,55 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     return g ? base + '#gid=' + g.gid : base;
   }
   /* ---------- 年度與表單 ---------- */
+  /* ---------- 首頁輪播 ---------- */
+  var HERO = null;
+  function heroLoad() { if (!HERO || !document.querySelector('#tab-hero [data-hs]')) HERO = JSON.parse(JSON.stringify(S.hero)); }
+  function heroSync() {
+    var T = $('tab-hero'); if (!HERO || !T.querySelector('#hr_int')) return;
+    HERO.enabled = $('hr_on').checked; HERO.interval = $('hr_int').value;
+    var rows = T.querySelectorAll('[data-hs]');
+    HERO.slides.forEach(function (s, i) { if (rows[i]) { s.alt = rows[i].querySelector('[data-k="alt"]').value; s.link = rows[i].querySelector('[data-k="link"]').value; } });
+  }
+  function renderHero() {
+    var T = $('tab-hero'); if (!HERO) return;
+    var h = '<div class="card"><h2>首頁輪播大圖</h2><p class="hint">在首頁最上方輪流播放的大圖。建議直接用 Canva 做 <b>16:9（例如 1920×1080 或 1680×945）</b>的圖，文字和按鈕畫在圖上即可。一張都沒上傳時，首頁維持原本的文字版。圖片上傳時會自動壓縮。</p>' +
+      '<div class="row" style="gap:22px;align-items:center"><label class="switch"><input type="checkbox" id="hr_on"' + (HERO.enabled ? ' checked' : '') + '> 啟用輪播</label>' +
+      '<label class="f" style="margin:0">每張停留 <input type="number" id="hr_int" min="3" max="15" value="' + esc(HERO.interval) + '" style="width:70px;display:inline-block"> 秒（3～15）</label></div><div class="imgusage" style="margin-top:8px"></div></div>';
+    HERO.slides.forEach(function (s, i) {
+      var linkOpts = LINK_PRESETS.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === s.link ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('');
+      if (s.link && !LINK_PRESETS.some(function (p) { return p[0] === s.link; })) linkOpts += '<option value="' + esc(s.link) + '" selected>' + esc(s.link) + '（自訂）</option>';
+      h += '<div class="card" data-hs="' + i + '"><div class="row" style="align-items:flex-start;gap:14px;flex-wrap:nowrap">' +
+        '<img src="/api/img/' + esc(s.id) + '" alt="" style="width:240px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:0 0 auto">' +
+        '<div style="flex:1;min-width:0"><div class="grid">' + field('圖片說明（給視障者與搜尋引擎，簡短即可）', '<input type="text" data-k="alt" maxlength="200" value="' + esc(s.alt) + '">') +
+        field('點圖片要前往', '<select data-k="link">' + linkOpts + '</select>', '圖上已經有按鈕文字時，請選要前往的頁面；不需要點擊就選「不放按鈕」') + '</div>' +
+        '<div class="row" style="margin-top:10px"><span class="hint" style="margin:0">第 ' + (i + 1) + ' 張</span><span style="flex:1"></span>' +
+        '<button type="button" class="small" data-hup="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑ 上移</button><button type="button" class="small" data-hdn="' + i + '"' + (i === HERO.slides.length - 1 ? ' disabled' : '') + '>↓ 下移</button>' +
+        '<button type="button" class="small danger" data-hdel="' + i + '">移除</button></div></div></div></div>';
+    });
+    h += '<div class="card"><div class="row"><button type="button" id="hrAdd"' + (HERO.slides.length >= 8 ? ' disabled' : '') + '>＋ 上傳圖片（最多 8 張，可一次選多張）</button><input type="file" id="hrFile" accept="image/jpeg,image/png,image/webp" multiple style="display:none">' +
+      '<span style="flex:1"></span><button type="button" class="primary" id="hrSave">儲存首頁輪播</button></div>' +
+      '<p class="hint" style="margin-top:8px">儲存後網站約 1 分鐘內更新。移除的圖片會一併刪除。手機上圖片會等比例縮小，所以重要文字請不要畫在圖片最邊緣。</p></div>';
+    T.innerHTML = h; refreshUsage();
+    T.querySelectorAll('[data-hup]').forEach(function (b) { b.onclick = function () { heroSync(); var i = Number(b.dataset.hup), a = HERO.slides; var t = a[i - 1]; a[i - 1] = a[i]; a[i] = t; renderHero(); }; });
+    T.querySelectorAll('[data-hdn]').forEach(function (b) { b.onclick = function () { heroSync(); var i = Number(b.dataset.hdn), a = HERO.slides; var t = a[i + 1]; a[i + 1] = a[i]; a[i] = t; renderHero(); }; });
+    T.querySelectorAll('[data-hdel]').forEach(function (b) { b.onclick = function () { heroSync(); HERO.slides.splice(Number(b.dataset.hdel), 1); renderHero(); }; });
+    $('hrAdd').onclick = function () { $('hrFile').click(); };
+    $('hrFile').onchange = async function () {
+      heroSync(); var files = Array.prototype.slice.call(this.files || []); this.value = '';
+      for (var k = 0; k < files.length; k++) {
+        if (HERO.slides.length >= 8) { toast('最多 8 張，其餘略過', true); break; }
+        try { toast('上傳中…（' + (k + 1) + '/' + files.length + '）'); var j = await uploadImage(files[k], true); HERO.slides.push({ id: j.id, alt: '', link: '' }); }
+        catch (e) { toast(files[k].name + '：' + e.message, true); }
+      }
+      renderHero();
+    };
+    $('hrSave').onclick = async function () {
+      heroSync();
+      var st = await act(this, function () { return call('adminSaveHero', HERO); }, '已儲存，網站約 1 分鐘內更新');
+      if (st) { S = st; HERO = JSON.parse(JSON.stringify(S.hero)); markSaved('首頁輪播', [S.hero.slides.length ? '共 ' + S.hero.slides.length + ' 張，每張 ' + S.hero.interval + ' 秒' + (S.hero.enabled ? '' : '（目前已停用，首頁顯示文字版）') : '沒有圖片，首頁顯示文字版']); renderHero(); renderSaved(); }
+    };
+  }
+
   /* ---------- 勞健保試算 ---------- */
   var CALC = null;
   function calcLoad() { if (!CALC || !document.querySelector('#tab-calc [data-cl]')) CALC = JSON.parse(JSON.stringify(S.calc)); }
@@ -587,7 +639,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     document.querySelectorAll('[data-imggc]').forEach(function (btn) {
       btn.onclick = async function () {
         if (!(await askConfirm('會刪除所有「沒有被任何已儲存公告或網站內容使用」的圖片（例如上傳後沒有儲存的）。確定嗎？', '確定清除'))) return;
-        var st = await act(btn, function () { return call('adminImageGc'); }, '已清除'); if (st) { S.images = st.images; if ($('pgTitle')) pgSync(); renderNews(); renderPages(); }
+        var st = await act(btn, function () { return call('adminImageGc'); }, '已清除'); if (st) { S.images = st.images; if ($('pgTitle')) pgSync(); renderNews(); renderPages(); renderHero(); }
       };
     });
   }
@@ -597,15 +649,15 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     return '目前已存圖片 ' + u.count + ' 張' + (u.files ? '、PDF ' + u.files + ' 個' : '') + '，共約 ' + mb + ' MB（免費額度 1 GB）。' + (n ? ' <button type="button" class="small" data-imggc="1">清除沒在使用的圖片與檔案</button>' : '');
   }
   /* 上傳前先在瀏覽器縮小：最長邊 1280px、JPEG 品質 0.82，手機拍的大圖也不會太慢 */
-  function shrinkImage(file) {
+  function shrinkImage(file, maxDim, quality) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
-        var max = 1280, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        var max = maxDim || 1280, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
         var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
         var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
         URL.revokeObjectURL(url);
-        cv.toBlob(function (b) { b ? resolve(b) : reject(new Error('圖片處理失敗')); }, 'image/jpeg', 0.82);
+        cv.toBlob(function (b) { b ? resolve(b) : reject(new Error('圖片處理失敗')); }, 'image/jpeg', quality || 0.82);
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('無法讀取這個圖片檔')); };
       img.src = url;
@@ -620,9 +672,10 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     var j = await res.json(); if (!j.ok) throw new Error(j.error || '上傳失敗');
     if (S && S.images) { S.images.files = (S.images.files || 0) + 1; S.images.fileBytes = (S.images.fileBytes || 0) + (j.size || 0); } refreshUsage(); return j;
   }
-  async function uploadImage(file) {
+  async function uploadImage(file, big) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('只能上傳 JPG、PNG、WebP 圖片');
-    var blob = await shrinkImage(file);
+    var blob = big ? await shrinkImage(file, 1920, 0.86) : await shrinkImage(file);
+    if (big && blob.size > 1400000) blob = await shrinkImage(file, 1600, 0.78);
     var res = await fetch('/api/admin/image', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
     var ct = res.headers.get('content-type') || '';
     if (res.redirected || ct.indexOf('json') < 0) throw new Error('登入已逾時，請重新整理這個頁面再登入一次');
@@ -691,6 +744,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   function renderHelp() {
     $('tab-help').innerHTML = '<div class="card"><h2>使用說明</h2>' +
       '<details open><summary>改課程、名額、費用</summary><p>到「課程與名額」按「編輯」。費用填數字即可，網站各報名表與 9 折金額會自動同步。總名額填了之後，尚餘名額會依報名人數自動計算。儲存後網站約 1 分鐘內更新。</p></details>' +
+      '<details><summary>換首頁輪播大圖</summary><p>到「首頁輪播」，按「上傳圖片」選 Canva 匯出的 16:9 圖片（JPG 或 PNG，一次可選多張），調整順序、設定點圖片要前往的頁面，按「儲存首頁輪播」。移除所有圖片就會回到文字版首頁。</p></details>' +
       '<details><summary>每年調整勞健保級距</summary><p>到「勞健保試算」，把新年度表格（月投保薪資、勞保費、健保費三欄）貼進「方式一」，按「用貼上的資料取代」，確認無誤後儲存。工會月費、入會費也在同一頁。</p></details>' +
       '<details><summary>候補怎麼用</summary><p>在梯次的「候補名額」填數字（例如 10），額滿後網站就會開放登記候補。有人取消時名額會自動釋出，由工作人員通知候補者；候補轉正取請到試算表把該筆「報名類別」改成「正取」。</p></details>' +
       '<details><summary>查看與處理報名名單</summary><p>到「課程與名額」，按該課程旁的「開啟試算表分頁」，會直接開到 Google 試算表對應的分頁。取消報名＝把「是否取消」選成「是」，名額約 1 分鐘內釋出。</p></details>' +
@@ -742,7 +796,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     renderBatches(); renderSettings(); renderHelp(); renderMode(); renderSaved();
     if (!S.initialized) { $('tab-batches').insertAdjacentHTML('afterbegin', '<div class="card" style="border-color:var(--brand)"><h2>第一次使用：匯入現有設定</h2><p class="hint">目前還沒有設定。按下按鈕，會把 Google 試算表上現有的課程梯次、年度、表單開關、公告複製過來（只需要做一次）。</p><button class="primary" id="btnImport" type="button">從試算表匯入</button></div>'); $('btnImport').onclick = async function () { var st = await act(this, function () { return call('adminImport', {}); }, '已匯入'); if (st) { S = st; NEWS = JSON.parse(JSON.stringify(S.news || [])); renderAll(); } }; }
     if (!NEWS.length || !document.querySelector('#tab-news [data-n]')) { NEWS = JSON.parse(JSON.stringify(S.news || [])); }
-    renderNews(); pgLoad(); renderPages(); calcLoad(); renderCalc();
+    renderNews(); pgLoad(); renderPages(); calcLoad(); renderCalc(); heroLoad(); renderHero();
   }
 
   async function load() {

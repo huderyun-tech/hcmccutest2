@@ -37,7 +37,7 @@
         if (!fresh) document.documentElement.classList.add('pending-remote');
         setTimeout(function () { document.documentElement.classList.remove('pending-remote'); }, 4000);
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261124-2">
+    <link rel="stylesheet" href="css/style.css?v=20261201-1">
 </head>
 <body>
 
@@ -79,7 +79,7 @@
                     <ul class="dropdown-menu">
                         <li><a onclick="navigateTo('/mission', 'mission-section')">使命宣言與公益影響力</a></li>
                         <li class="dropdown-submenu">
-                            <a href="javascript:void(0);" class="arrow-right">入會資訊</a>
+                            <a href="javascript:void(0);" class="arrow-right">會員專區</a>
                             <ul class="submenu">
                                 <li><a onclick="navigateToApply()">線上入會與申請</a></li>
                                 <li><a onclick="navigateTo('/labor', 'labor-section')">勞健保異動申請</a></li>
@@ -153,6 +153,7 @@
 
     <!-- 區塊 1：首頁內容 (網址: / ) -->
     <div id="home-section" class="page-section active">
+        <div id="heroCarousel" class="hero-carousel" hidden></div>
         <section class="hero">
             <h1>專業照護 · 溫馨陪伴</h1>
             <p id="hero-desc">歡迎加入新竹市月子照顧服務人員職業工會。我們致力於提升月子照顧與托育保母人員的專業技能，保障勞工權益，提供最完善的在地福利、勞健保加退保及支持服務。</p>
@@ -2945,8 +2946,9 @@
     <script src="js/data.js?v=20261123-1"></script>
     <script src="js/app.js?v=20261130-2"></script>
     <script src="js/pages.js?v=20261130-2"></script>
+    <script src="js/hero.js?v=20261201-1"></script>
     <script src="js/courses.js?v=20261130-2"></script>
-    <script src="js/registration.js?v=20261130-2"></script>
+    <script src="js/registration.js?v=20261201-1"></script>
     <script src="js/form-extras.js?v=20261130-2"></script>
     <script src="js/address.js?v=20261125-1"></script>
     <script src="js/calculator.js?v=20261130-1"></script>

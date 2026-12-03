@@ -37,7 +37,7 @@
         if (!fresh) document.documentElement.classList.add('pending-remote');
         setTimeout(function () { document.documentElement.classList.remove('pending-remote'); }, 4000);
     </script>
-    <link rel="stylesheet" href="css/style.css?v=20261201-1">
+    <link rel="stylesheet" href="css/style.css?v=20261203-1">
 </head>
 <body>
 
@@ -163,7 +163,7 @@
         <main class="main-content" id="news">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="section-title" style="margin-bottom:0;">最新公告消息</h2>
-                <span class="text-xs text-slate-400">（可左右滑動查看更多公告 ➔）</span>
+                <span class="text-xs text-slate-400 news-hint">（點選公告可查看內容）</span>
             </div>
             <div class="news-slider-container" id="newsSliderContainer"></div>
         </main>
@@ -834,28 +834,28 @@
                         <div class="form-card form-card--muted">
                             <h4 class="form-card-title form-card-title--gray">二、 申請項目</h4>
                             <div class="mb-4">
-                                <label class="block text-sm font-medium text-slate-700 mb-2"><span class="text-red-500">*</span> 請勾選要請領的項目（可複選）</label>
+                                <label class="block text-sm font-medium text-slate-700 mb-2"><span class="text-red-500">*</span> 請勾選要請領的項目（請擇一，每次僅能申請單一項目）</label>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
-                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 結婚祝賀金（1,200 元）
+                                    <input type="radio" name="benefit_item" required class="accent-[#d96b43] w-4 h-4 mr-2.5"> 結婚祝賀金（1,200 元）
                                 </label>
                                 <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
-                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 會員子女獎助學金（500 元）
+                                    <input type="radio" name="benefit_item" required class="accent-[#d96b43] w-4 h-4 mr-2.5"> 會員子女獎助學金（500 元）
                                 </label>
                                 <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
-                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 傷病失能慰問金（5,000 元）
+                                    <input type="radio" name="benefit_item" required class="accent-[#d96b43] w-4 h-4 mr-2.5"> 傷病失能慰問金（5,000 元）
                                 </label>
                                 <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
-                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 傷病住院慰問金（1,000 元）
+                                    <input type="radio" name="benefit_item" required class="accent-[#d96b43] w-4 h-4 mr-2.5"> 傷病住院慰問金（1,000 元）
                                 </label>
                                 <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
-                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 本人逝世祭奠金（2,000 元）
+                                    <input type="radio" name="benefit_item" required class="accent-[#d96b43] w-4 h-4 mr-2.5"> 本人逝世祭奠金（2,000 元）
                                 </label>
                                 <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
-                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 家屬逝世祭奠金（1,100 元）
+                                    <input type="radio" name="benefit_item" required class="accent-[#d96b43] w-4 h-4 mr-2.5"> 家屬逝世祭奠金（1,100 元）
                                 </label>
                                 <label class="flex items-center cursor-pointer p-2 bg-white border border-slate-200 rounded-lg hover:border-[#d96b43]">
-                                    <input type="checkbox" class="accent-[#d96b43] w-4 h-4 mr-2.5"> 急難事故互助金（1,000 元）
+                                    <input type="radio" name="benefit_item" required class="accent-[#d96b43] w-4 h-4 mr-2.5"> 急難事故互助金（1,000 元）
                                 </label>
                                 </div>
                             </div>
@@ -1351,11 +1351,11 @@
                                 <input type="tel" required class="w-full p-2.5 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-[#2b6cb0]" placeholder="例：0912345678">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-slate-700 mb-1"><span class="text-red-500">*</span> 市話（區碼 - 號碼 - 分機）</label>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">市話（區碼 - 號碼 - 分機）<span class="text-xs text-slate-400">（選填）</span></label>
                                 <div class="flex items-center gap-1.5">
-                                    <input type="text" required class="w-1/4 p-2.5 border border-slate-300 rounded-lg text-sm" placeholder="03">
+                                    <input type="text" class="w-1/4 p-2.5 border border-slate-300 rounded-lg text-sm" placeholder="03">
                                     <span>-</span>
-                                    <input type="text" required class="w-1/2 p-2.5 border border-slate-300 rounded-lg text-sm" placeholder="5265126">
+                                    <input type="text" class="w-1/2 p-2.5 border border-slate-300 rounded-lg text-sm" placeholder="5265126">
                                     <input type="text" class="w-1/4 p-2.5 border border-slate-300 rounded-lg text-sm" placeholder="分機">
                                 </div>
                             </div>
@@ -2944,12 +2944,13 @@
     <!-- news.js 是你最常更新的檔案，每次載入都會自動抓最新版，不需要改版本號 -->
     <script>document.write('<script src="js/news.js?t=' + Date.now() + '"><\/script>');</script>
     <script src="js/data.js?v=20261123-1"></script>
-    <script src="js/app.js?v=20261130-2"></script>
+    <script src="js/app.js?v=20261203-1"></script>
     <script src="js/pages.js?v=20261130-2"></script>
     <script src="js/hero.js?v=20261201-1"></script>
     <script src="js/courses.js?v=20261130-2"></script>
     <script src="js/registration.js?v=20261201-1"></script>
     <script src="js/form-extras.js?v=20261130-2"></script>
+    <script src="js/smart-form.js?v=20261203-2"></script>
     <script src="js/address.js?v=20261125-1"></script>
     <script src="js/calculator.js?v=20261130-1"></script>
 </body>

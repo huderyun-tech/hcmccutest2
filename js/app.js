@@ -123,23 +123,16 @@ function renderNewsCards() {
         container.innerHTML = '<p class="hint-text">目前沒有公告。</p>';
         return;
     }
-    container.innerHTML = sortedNews.map((item, index) => {
-        const img = item.image ? `<img src="${item.image}" alt="公告縮圖">` : '';
-        const excerpt = item.content.replace(/<br\s*[\/]?\>/gi, ' ').substring(0, 40);
-        return `
-            <div class="news-card-slide" onclick="openNewsDetail(${index})">
-                <div>
-                    ${img}
-                    <div class="news-card-date">${item.date}</div>
-                    <h3 class="news-card-title">${item.title}</h3>
-                    <p class="news-card-excerpt">${excerpt}...</p>
-                </div>
-                <div class="news-card-foot">
-                    <span class="news-card-more">查看內容 ➔</span>
-                    ${newsHasLink(item) ? `<button type="button" class="news-card-cta" onclick="event.stopPropagation(); goNewsLink(${index})">${newsLinkText(item)}</button>` : ''}
-                </div>
-            </div>`;
-    }).join('');
+    const SHOW = 8;                                            // 先列 8 則，其餘按「顯示更多」
+    const row = (item, index) => `
+            <li class="news-row${index >= SHOW ? ' news-more' : ''}" tabindex="0" role="button" onclick="openNewsDetail(${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNewsDetail(${index});}">
+                <span class="news-row-date">${item.date}</span>
+                <span class="news-row-title">${item.title}</span>
+                ${newsHasLink(item) ? `<button type="button" class="news-card-cta" onclick="event.stopPropagation(); goNewsLink(${index})">${newsLinkText(item)}</button>` : ''}
+                <span class="news-row-arrow" aria-hidden="true">›</span>
+            </li>`;
+    container.innerHTML = '<ul class="news-list">' + sortedNews.map(row).join('') + '</ul>' +
+        (sortedNews.length > SHOW ? `<button type="button" class="news-showmore" onclick="this.parentElement.classList.add('expanded'); this.remove();">顯示更多公告（還有 ${sortedNews.length - SHOW} 則）</button>` : '');
 }
 
 function openNewsDetail(index) {

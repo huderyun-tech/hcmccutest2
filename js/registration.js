@@ -525,7 +525,7 @@ function submitBenefitForm(form) {
         if (!/^\d{6,20}$/.test(acct)) { alert('匯款帳號請只填數字（6～20 碼），不含空格與符號。'); return; }
     }
     const e1 = (form.querySelector('#benefitEmail') || {}).value, e2 = (form.querySelector('#benefitEmail2') || {}).value;
-    if (!form.querySelector('input[type="checkbox"]:not([data-reg-skip]):checked')) { alert('請至少勾選一個要請領的項目。'); return; }
+    if (!form.querySelector('input[name="benefit_item"]:checked')) { alert('請選擇要請領的項目（每次僅能申請一項）。'); return; }
     if (String(e1 || '').trim().toLowerCase() !== String(e2 || '').trim().toLowerCase()) { alert('兩次輸入的 Email 不一樣，請再確認一次。電子簽章文件會寄到這個信箱，打錯會收不到。'); (form.querySelector('#benefitEmail2') || form).focus(); return; }
     submitRegistration(form, 'benefit', '電子簽章請領申請已成功送出！工會專員核對資格後，會把電子簽章文件寄到您填寫的 Email，請留意信箱（也請看一下垃圾郵件匣）。');
 }

@@ -398,8 +398,14 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
   }
   /* ---------- 年度與表單 ---------- */
   /* ---------- 首頁輪播 ---------- */
-  var HERO = null;
+  var HERO = null, heroDirty = false;
+  window.addEventListener('beforeunload', function (e) { if (heroDirty) { e.preventDefault(); e.returnValue = ''; } });
   function heroLoad() { if (!HERO || !document.querySelector('#tab-hero [data-hs]')) HERO = JSON.parse(JSON.stringify(S.hero)); }
+  function renderHeroBar() {
+    var b = $('hrSave'); if (!b || !heroDirty) return;
+    b.textContent = '儲存首頁輪播（有未儲存變更）';
+    if (!document.getElementById('hrWarn')) { var w = document.createElement('span'); w.id = 'hrWarn'; w.style.cssText = 'color:#b42318;font-weight:700;margin-right:10px'; w.textContent = '⚠ 有尚未儲存的變更，網站還沒更新'; b.parentNode.insertBefore(w, b); }
+  }
   function heroSync() {
     var T = $('tab-hero'); if (!HERO || !T.querySelector('#hr_int')) return;
     HERO.enabled = $('hr_on').checked; HERO.interval = $('hr_int').value;
@@ -423,12 +429,13 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
         '<button type="button" class="small danger" data-hdel="' + i + '">移除</button></div></div></div></div>';
     });
     h += '<div class="card"><div class="row"><button type="button" id="hrAdd"' + (HERO.slides.length >= 8 ? ' disabled' : '') + '>＋ 上傳圖片（最多 8 張，可一次選多張）</button><input type="file" id="hrFile" accept="image/jpeg,image/png,image/webp" multiple style="display:none">' +
-      '<span style="flex:1"></span><button type="button" class="primary" id="hrSave">儲存首頁輪播</button></div>' +
+      '<span style="flex:1"></span>' + (heroDirty ? '<span style="color:#b42318;font-weight:700;margin-right:10px">⚠ 有尚未儲存的變更，網站還沒更新</span>' : '') + '<button type="button" class="primary" id="hrSave">' + (heroDirty ? '儲存首頁輪播（有未儲存變更）' : '儲存首頁輪播') + '</button></div>' +
       '<p class="hint" style="margin-top:8px">儲存後網站約 1 分鐘內更新。移除的圖片會一併刪除。手機上圖片會等比例縮小，所以重要文字請不要畫在圖片最邊緣。</p></div>';
     T.innerHTML = h; refreshUsage();
-    T.querySelectorAll('[data-hup]').forEach(function (b) { b.onclick = function () { heroSync(); var i = Number(b.dataset.hup), a = HERO.slides; var t = a[i - 1]; a[i - 1] = a[i]; a[i] = t; renderHero(); }; });
-    T.querySelectorAll('[data-hdn]').forEach(function (b) { b.onclick = function () { heroSync(); var i = Number(b.dataset.hdn), a = HERO.slides; var t = a[i + 1]; a[i + 1] = a[i]; a[i] = t; renderHero(); }; });
-    T.querySelectorAll('[data-hdel]').forEach(function (b) { b.onclick = function () { heroSync(); HERO.slides.splice(Number(b.dataset.hdel), 1); renderHero(); }; });
+    T.oninput = T.onchange = function () { if (!heroDirty) { heroDirty = true; renderHeroBar(); } };
+    T.querySelectorAll('[data-hup]').forEach(function (b) { b.onclick = function () { heroSync(); var i = Number(b.dataset.hup), a = HERO.slides; var t = a[i - 1]; a[i - 1] = a[i]; a[i] = t; heroDirty = true; renderHero(); }; });
+    T.querySelectorAll('[data-hdn]').forEach(function (b) { b.onclick = function () { heroSync(); var i = Number(b.dataset.hdn), a = HERO.slides; var t = a[i + 1]; a[i + 1] = a[i]; a[i] = t; heroDirty = true; renderHero(); }; });
+    T.querySelectorAll('[data-hdel]').forEach(function (b) { b.onclick = function () { heroSync(); HERO.slides.splice(Number(b.dataset.hdel), 1); heroDirty = true; renderHero(); }; });
     $('hrAdd').onclick = function () { $('hrFile').click(); };
     $('hrFile').onchange = async function () {
       heroSync(); var files = Array.prototype.slice.call(this.files || []); this.value = '';
@@ -437,12 +444,12 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
         try { toast('上傳中…（' + (k + 1) + '/' + files.length + '）'); var j = await uploadImage(files[k], true); HERO.slides.push({ id: j.id, alt: '', link: '' }); }
         catch (e) { toast(files[k].name + '：' + e.message, true); }
       }
-      renderHero();
+      heroDirty = true; renderHero();
     };
     $('hrSave').onclick = async function () {
       heroSync();
       var st = await act(this, function () { return call('adminSaveHero', HERO); }, '已儲存，網站約 1 分鐘內更新');
-      if (st) { S = st; HERO = JSON.parse(JSON.stringify(S.hero)); markSaved('首頁輪播', [S.hero.slides.length ? '共 ' + S.hero.slides.length + ' 張，每張 ' + S.hero.interval + ' 秒' + (S.hero.enabled ? '' : '（目前已停用，首頁顯示文字版）') : '沒有圖片，首頁顯示文字版']); renderHero(); renderSaved(); }
+      if (st) { S = st; heroDirty = false; HERO = JSON.parse(JSON.stringify(S.hero)); markSaved('首頁輪播', [S.hero.slides.length ? '共 ' + S.hero.slides.length + ' 張，每張 ' + S.hero.interval + ' 秒' + (S.hero.enabled ? '' : '（目前已停用，首頁顯示文字版）') : '沒有圖片，首頁顯示文字版']); renderHero(); renderSaved(); }
     };
   }
 

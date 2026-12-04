@@ -163,6 +163,7 @@ export function normalizeBatchInput(input, existing, all) {
     if (!/^\d{1,2}$/.test(term)) throw new Error('「期別」請只填數字（例如 2 或 02）');
     b.term = term.padStart(2, '0');
   }
+  if (b.course === 'gov' && !b.term && !/\d{1,2}\s*期/.test(b.name || '')) throw new Error('職訓班請填「期別」（例如 02），報名者的銷帳編號需要它');
   const regStart = normalizeDateInput(input.regStart, false, '報名開始'), regEnd = normalizeDateInput(input.regEnd, true, '報名截止');
   if (regStart && regEnd && parseTaipei(regStart) > parseTaipei(regEnd)) throw new Error('報名開始時間不能晚於報名截止時間');
   if (regStart) b.regStart = regStart;

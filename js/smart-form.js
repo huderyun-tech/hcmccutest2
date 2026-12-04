@@ -169,28 +169,41 @@
         apply(); jobs();
     }
 
-    /* ---------- 6. 匯款人 Email 必須與報名者相同 ---------- */
-    function emailPair(form) {
-        const payee = fieldsOf(form, /(收款人|匯款人|退款人).*Email/i, 'input[type="email"]')[0];
-        const own = fieldsOf(form, /^\s*E-?mail\s*$/i, 'input[type="email"]')[0];
-        return payee && own && payee !== own ? { payee, own } : null;
+    /* ---------- 6. 匯款人（收款人）身分必須是報名者本人：Email、身分證字號都要相同 ---------- */
+    function payeePairs(form) {
+        const payeeMail = fieldsOf(form, /(收款人|匯款人|退款人).*Email/i, 'input[type="email"]')[0];
+        const ownMail = fieldsOf(form, /^\s*E-?mail\s*$/i, 'input[type="email"]')[0];
+        const payeeId = fieldsOf(form, /^身分證字號（/, 'input[type="text"]')[0];
+        const ownId = fieldsOf(form, /^身分證字號$/, 'input[type="text"]')[0];
+        const out = [];
+        if (payeeMail && ownMail && payeeMail !== ownMail) out.push({ own: ownMail, payee: payeeMail, msg: '匯款人（收款人）Email 必須與報名者本人 Email 相同。', up: false });
+        if (payeeId && ownId && payeeId !== ownId) out.push({ own: ownId, payee: payeeId, msg: '收款人身分證字號必須與報名者本人相同（限本人帳戶）。', up: true });
+        return out;
     }
-    function checkEmails(pair) {
-        const a = pair.own.value.trim().toLowerCase(), b = pair.payee.value.trim().toLowerCase();
-        pair.payee.setCustomValidity(a && b && a !== b ? '匯款人（收款人）Email 必須與報名者本人 Email 相同。' : '');
+    const norm = (v, up) => { v = String(v || '').trim(); return up ? v.toUpperCase() : v.toLowerCase(); };
+    function checkPair(pr) {
+        const a = norm(pr.own.value, pr.up), b = norm(pr.payee.value, pr.up);
+        pr.payee.setCustomValidity(a && b && a !== b ? pr.msg : '');
     }
     function setupEmailMatch(form) {
-        const pair = emailPair(form);
-        if (!pair) return;
-        const run = () => checkEmails(pair);
-        pair.own.addEventListener('input', run); pair.payee.addEventListener('input', run);
+        const pairs = payeePairs(form);
+        if (!pairs.length) return;
+        pairs.forEach(pr => {
+            const run = () => checkPair(pr);
+            pr.own.addEventListener('input', run); pr.payee.addEventListener('input', run);
+            pr.own.addEventListener('change', run); pr.payee.addEventListener('change', run);
+            if (pr.own.type === 'email') { pr.own.required = true; }       // 報名者 Email 必填，才能核對
+        });
         form.addEventListener('submit', ev => {                    // 送出前最後一關（比原本的送出程式早執行）
-            if (!pair.own.value.trim() && pair.payee.value.trim()) { pair.own.value = pair.payee.value.trim(); }   // 報名者 Email 沒填 → 以收款人 Email 帶入
-            run();
-            if (!pair.payee.validity.valid) {
+            const bad = pairs.find(pr => {
+                checkPair(pr);
+                const a = norm(pr.own.value, pr.up), b = norm(pr.payee.value, pr.up);
+                return a && b && a !== b;
+            });
+            if (bad) {
                 ev.preventDefault(); ev.stopImmediatePropagation();
-                alert('匯款人（收款人）Email 與報名者本人的 Email 不相符，請確認後重新填寫。');
-                pair.payee.focus();
+                alert(bad.msg + '\n\n請確認匯款人資料後重新填寫。');
+                bad.payee.focus();
             }
         }, true);
     }

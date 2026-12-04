@@ -202,7 +202,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
         function il(f, v, w, ph, type) { return '<input type="' + (type || 'text') + '" class="il" data-f="' + f + '" data-orig="' + esc(v) + '" value="' + esc(v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' style="width:' + w + ';padding:4px 8px">'; }
         function dtv(x) { return String(x || '').replace(' ', 'T').slice(0, 16); }
         html += '<tr data-rowkey="' + esc(b.row) + '">' +
-          '<td style="min-width:200px"><div style="font-size:11px;color:var(--sub)">序號（代碼）</div>' + il('id', b.id, '150px') + '<div style="font-size:11px;color:var(--sub);margin-top:4px">名稱</div>' + il('name', b.name, '100%') + '</td>' +
+          '<td style="min-width:200px"><div style="font-size:11px;color:var(--sub)">序號（代碼）</div>' + il('id', b.id, '150px') + '<div style="font-size:11px;color:var(--sub);margin-top:4px">名稱</div>' + il('name', b.name, '100%') + (c === 'gov' ? '<div style="font-size:11px;color:var(--sub);margin-top:4px">期別（銷帳編號用，例 02）</div>' + il('term', b.term || '', '90px', '例 02') : '') + '</td>' +
           '<td class="num" style="font-size:12px;color:var(--sub)">報名開始（空白＝即日起）<br>' + il('regStart', dtv(b.regStart), '175px', '', 'datetime-local') + '<br>報名截止（空白＝不設）<br>' + il('regEnd', dtv(b.regEnd), '175px', '', 'datetime-local') + '</td>' +
           '<td style="font-size:12px;color:var(--sub);min-width:130px">' + (ex.length ? ex.map(function (x) { return x[1] + '<br>' + il(x[0], b[x[0]], '150px') + '<br>'; }).join('') : '—') + '</td>' +
           '<td class="num" style="font-size:12px;color:var(--sub)">正取<br>' + ((b.totalQuota === '' && b.quota !== '') ? esc(quotaText(b)) : (b.enrolled || 0) + ' / ' + il('total', b.totalQuota, '70px', '不限', 'number')) + '</td>' +
@@ -257,14 +257,14 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     paint();
   }
 
-  var COURSE_FIELDS = { gov: 'name period examDate shortLabel', self: 'name period shortLabel', skill: 'name dates', maternity: 'name dates', massage: 'name dateText' };
+  var COURSE_FIELDS = { gov: 'name term period examDate shortLabel', self: 'name period shortLabel', skill: 'name dates', maternity: 'name dates', massage: 'name dateText' };
   function cf(key, label, inner, hint) { return '<div data-cf="' + key + '">' + field(label, inner, hint) + '</div>'; }
   function editBatch(row, copyRow) {
     var b = row ? S.batches.filter(function (x) { return x.row === row; })[0] : null;
     var src = copyRow ? S.batches.filter(function (x) { return x.row === copyRow; })[0] : null;
-    if (src) { b = JSON.parse(JSON.stringify(src)); b.id = ''; b.period = ''; b.dates = ''; b.dateText = ''; b.examDate = ''; b.regStart = ''; b.regEnd = ''; b.forceClosed = false; b.closedReason = ''; b.show = true; b.enrolled = 0; b.waitlistCount = 0; b.row = ''; b.statusText = ''; }
+    if (src) { b = JSON.parse(JSON.stringify(src)); b.id = ''; b.term = ''; b.period = ''; b.dates = ''; b.dateText = ''; b.examDate = ''; b.regStart = ''; b.regEnd = ''; b.forceClosed = false; b.closedReason = ''; b.show = true; b.enrolled = 0; b.waitlistCount = 0; b.row = ''; b.statusText = ''; }
     var isNew = !row;
-    if (!b) b = { course: 'gov', id: '', name: '', shortLabel: '', period: '', dates: '', dateText: '', examDate: '', fee: '', regStart: '', regEnd: '', totalQuota: '', quota: '', waitlistQuota: '', forceClosed: false, closedReason: '', show: true, enrolled: 0, waitlistCount: 0, autoQuota: false, statusText: '' };
+    if (!b) b = { course: 'gov', id: '', name: '', term: '', shortLabel: '', period: '', dates: '', dateText: '', examDate: '', fee: '', regStart: '', regEnd: '', totalQuota: '', quota: '', waitlistQuota: '', forceClosed: false, closedReason: '', show: true, enrolled: 0, waitlistCount: 0, autoQuota: false, statusText: '' };
     var courseOpts = COURSES.map(function (c) { return '<option value="' + c + '"' + (c === b.course ? ' selected' : '') + '>' + esc(cname(c)) + '</option>'; }).join('');
     openDialog('<h3>' + (src ? '複製為新梯次（來源：' + esc(src.id) + '）' : isNew ? '新增梯次' : '編輯梯次：' + esc(b.id)) + '</h3>' +
       (isNew ? '' : '<div class="note" style="background:var(--mutebg);color:var(--ink)">目前：' + esc(b.statusText) + '</div>') +
@@ -272,6 +272,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
       field('課程', '<select id="e_course"' + (isNew ? '' : ' disabled') + '>' + courseOpts + '</select>') +
       field('梯次代碼 *', '<input type="text" id="e_id" value="' + esc(b.id) + '">', '例如 116SKILL02。報名資料靠這個代碼對應：改成新代碼後，人數從 0 重新計算（舊代碼的報名資料仍留在試算表）') + '<div class="span2"><div class="note" id="e_id_note" style="display:none;margin:0"></div></div>' +
       cf('name', '梯次名稱 *', '<input type="text" id="e_name" value="' + esc(b.name) + '">') +
+      cf('term', '期別（銷帳編號用）', '<input type="text" id="e_term" value="' + esc(b.term) + '" placeholder="例如 02" style="width:90px">', '只填數字，例如「新竹市02期」填 02。報名者的銷帳編號會用它：997816＋年度＋期別＋流水號。留空＝從梯次名稱裡的「○○期」自動判讀') +
       cf('shortLabel', '簡短說明', '<input type="text" id="e_short" value="' + esc(b.shortLabel) + '">', '報名表選項上顯示的短文字') +
       cf('period', '訓練期間', '<input type="text" id="e_period" value="' + esc(b.period) + '">') +
       cf('dates', '上課日期', '<input type="text" id="e_dates" value="' + esc(b.dates) + '">') +
@@ -313,7 +314,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     };
     $('dYes').onclick = async function () {
       var payload = {
-        row: b.row || '', course: $('e_course').value, id: $('e_id').value.trim(), name: $('e_name').value, shortLabel: $('e_short').value,
+        row: b.row || '', course: $('e_course').value, id: $('e_id').value.trim(), name: $('e_name').value, term: $('e_term') ? $('e_term').value : '', shortLabel: $('e_short').value,
         period: $('e_period').value, dates: $('e_dates').value, dateText: $('e_dateText').value, examDate: $('e_exam').value, fee: $('e_fee').value,
         regStart: getDt('e_start'), regEnd: getDt('e_end'),
         totalQuota: $('e_total').value, waitlistQuota: $('e_wait').value, quota: $('e_quota').value,
@@ -346,7 +347,7 @@ summary{cursor:pointer;color:var(--brand);font-weight:600}
     var g = function (f, d) { var i = tr.querySelector('[data-f="' + f + '"]'); return i ? i.value.trim() : d; };
     var dt = function (f, d) { var i = tr.querySelector('[data-f="' + f + '"]'); return i ? i.value.replace('T', ' ') : d; };
     var cl = tr.querySelector('[data-f="closed"]');
-    return { row: b.row, course: b.course, id: g('id', b.id), name: g('name', b.name), shortLabel: b.shortLabel, period: g('period', b.period), dates: g('dates', b.dates), dateText: g('dateText', b.dateText), examDate: g('examDate', b.examDate),
+    return { row: b.row, course: b.course, id: g('id', b.id), name: g('name', b.name), term: g('term', b.term), shortLabel: b.shortLabel, period: g('period', b.period), dates: g('dates', b.dates), dateText: g('dateText', b.dateText), examDate: g('examDate', b.examDate),
       fee: b.fee, regStart: dt('regStart', b.regStart), regEnd: dt('regEnd', b.regEnd), totalQuota: g('total', b.totalQuota), waitlistQuota: g('wait', b.waitlistQuota),
       quota: b.autoQuota ? '' : b.quota, forceClosed: cl ? cl.checked : b.forceClosed, closedReason: b.closedReason, show: b.show };
   }

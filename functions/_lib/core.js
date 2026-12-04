@@ -110,7 +110,7 @@ export function adminView(config, countsDoc, nowMs) {
     const v = computeBatch(b, counts, nowMs);
     return {
       row: `${b.course}|${b.id}`, course: b.course, id: b.id, valid: true,
-      name: s(b.name), shortLabel: s(b.shortLabel), period: s(b.period), dates: s(b.dates), dateText: s(b.dateText), examDate: s(b.examDate),
+      name: s(b.name), term: s(b.term), shortLabel: s(b.shortLabel), period: s(b.period), dates: s(b.dates), dateText: s(b.dateText), examDate: s(b.examDate),
       fee: s(b.fee), feeEffective: s(b.fee) || s((config.fees || {})[b.course]), regStart: s(b.regStart), regEnd: s(b.regEnd),
       totalQuota: typeof b.totalQuota === 'number' ? b.totalQuota : '', quota: typeof v.quota === 'number' ? v.quota : '',
       autoQuota: v.hasTotal, enrolled: v.enrolled,
@@ -158,6 +158,11 @@ export function normalizeBatchInput(input, existing, all) {
     const v = String(input[k] == null ? '' : input[k]).trim().slice(0, 300);
     if (v) b[k] = v;
   });
+  const term = String(input.term == null ? '' : input.term).trim().replace(/[期\s]/g, '');
+  if (term) {
+    if (!/^\d{1,2}$/.test(term)) throw new Error('「期別」請只填數字（例如 2 或 02）');
+    b.term = term.padStart(2, '0');
+  }
   const regStart = normalizeDateInput(input.regStart, false, '報名開始'), regEnd = normalizeDateInput(input.regEnd, true, '報名截止');
   if (regStart && regEnd && parseTaipei(regStart) > parseTaipei(regEnd)) throw new Error('報名開始時間不能晚於報名截止時間');
   if (regStart) b.regStart = regStart;
@@ -423,7 +428,7 @@ export function configFromLegacy(data) {
     if (COURSE_KEYS.indexOf(course) < 0) return;
     (data.courses[course] || []).forEach(it => {
       const b = { course, id: String(it.id), name: String(it.name || it.id), show: true, forceClosed: !!it.forceClosed };
-      ['shortLabel', 'period', 'dates', 'dateText', 'examDate', 'fee', 'regStart', 'regEnd', 'closedReason'].forEach(k => { if (it[k] !== undefined && it[k] !== '') b[k] = (k === 'fee' && typeof it[k] === 'number') ? it[k] : String(it[k]); });
+      ['shortLabel', 'term', 'period', 'dates', 'dateText', 'examDate', 'fee', 'regStart', 'regEnd', 'closedReason'].forEach(k => { if (it[k] !== undefined && it[k] !== '') b[k] = (k === 'fee' && typeof it[k] === 'number') ? it[k] : String(it[k]); });
       if (typeof it.totalQuota === 'number') b.totalQuota = it.totalQuota; else if (typeof it.quota === 'number') b.quota = it.quota;
       if (typeof it.waitlistQuota === 'number') b.waitlistQuota = it.waitlistQuota;
       cfg.batches.push(b);

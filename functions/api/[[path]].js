@@ -177,7 +177,7 @@ async function handleSubmitNew(context) {
   const batchId = findField(data.fields, '梯次代碼');
   if (batchId) {
     const b = (cfg.batches || []).find(x => x.course === data.formType && x.id === batchId);
-    if (b) batch = { id: b.id, show: b.show !== false, forceClosed: !!b.forceClosed, closedReason: b.closedReason || '', regEnd: b.regEnd || '', totalQuota: typeof b.totalQuota === 'number' ? b.totalQuota : null, quota: typeof b.quota === 'number' ? b.quota : null, waitlistQuota: typeof b.waitlistQuota === 'number' ? b.waitlistQuota : 0 };
+    if (b) batch = { id: b.id, name: b.name || '', term: b.term || '', fee: String(b.fee || (cfg.fees || {})[b.course] || ''),  show: b.show !== false, forceClosed: !!b.forceClosed, closedReason: b.closedReason || '', regEnd: b.regEnd || '', totalQuota: typeof b.totalQuota === 'number' ? b.totalQuota : null, quota: typeof b.quota === 'number' ? b.quota : null, waitlistQuota: typeof b.waitlistQuota === 'number' ? b.waitlistQuota : 0 };
   }
   const ts = String(Date.now());
   const inner = JSON.stringify({ payload: bodyOut, batch });
